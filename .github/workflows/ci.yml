@@ -55,7 +55,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tmp"
           {
             echo "FO_COMMIT=$fo"
-            echo "FO_TOOLS=$RUNNER_TOOL_CACHE/fo-$fo"
+            echo "FO_TOOLS=$RUNNER_TOOL_CACHE/fo"
             echo "FO_CACHE_DIR=$RUNNER_TEMP/fo-cache"
             echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
             echo "TMPDIR=$RUNNER_TEMP/tmp"
@@ -65,6 +65,9 @@ jobs:
         with:
           path: ${{ env.FO_TOOLS }}
           key: fo-gcc16-${{ env.FO_COMMIT }}-fpm-${{ env.FPM_VERSION }}
+          # The build tree of an earlier fo makes fpm rebuild only what changed.
+          restore-keys: |
+            fo-gcc16-
       - name: Build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -86,18 +89,24 @@ jobs:
           key: deps-${{ hashFiles('.github/ci/**', 'pyproject.toml') }}
       - name: fo
         run: |
-          # fo at main, built once per commit with fpm's release binary of the
-          # pinned checksum.
-          if [ ! -x "$FO_TOOLS/bin/fo" ]; then
+          # fo at main, built with fpm's release binary of the pinned
+          # checksum. A restored tree of an earlier commit is updated in
+          # place, so fpm recompiles only the sources that changed.
+          if [ "$(cat "$FO_TOOLS/commit" 2> /dev/null)" != "$FO_COMMIT" ]; then
+            fpm_sum=2e50a8649ac4136b9cf6b63c5d1b01adf26c02eedc18f32e16261c0ce655d46d
             mkdir -p "$FO_TOOLS/bin"
-            curl -fsSL -o "$FO_TOOLS/bin/fpm" \
-              "https://github.com/fortran-lang/fpm/releases/download/v$FPM_VERSION/fpm-$FPM_VERSION-linux-x86_64-gcc-12"
-            echo "2e50a8649ac4136b9cf6b63c5d1b01adf26c02eedc18f32e16261c0ce655d46d  $FO_TOOLS/bin/fpm" | sha256sum -c -
-            chmod +x "$FO_TOOLS/bin/fpm"
-            git init --quiet "$RUNNER_TEMP/fo-src"
-            git -C "$RUNNER_TEMP/fo-src" fetch --quiet --depth 1 https://github.com/lazy-fortran/fo.git "$FO_COMMIT"
-            git -C "$RUNNER_TEMP/fo-src" checkout --quiet FETCH_HEAD
-            (cd "$RUNNER_TEMP/fo-src" && "$FO_TOOLS/bin/fpm" install --profile release --prefix "$FO_TOOLS")
+            if ! echo "$fpm_sum  $FO_TOOLS/bin/fpm" | sha256sum -c --status - 2> /dev/null; then
+              curl -fsSL -o "$FO_TOOLS/bin/fpm" \
+                "https://github.com/fortran-lang/fpm/releases/download/v$FPM_VERSION/fpm-$FPM_VERSION-linux-x86_64-gcc-12"
+              echo "$fpm_sum  $FO_TOOLS/bin/fpm" | sha256sum -c -
+              chmod +x "$FO_TOOLS/bin/fpm"
+            fi
+            src="$FO_TOOLS/src"
+            [ -d "$src/.git" ] || git init --quiet "$src"
+            git -C "$src" fetch --quiet --depth 1 https://github.com/lazy-fortran/fo.git "$FO_COMMIT"
+            git -C "$src" checkout --quiet --force FETCH_HEAD
+            (cd "$src" && "$FO_TOOLS/bin/fpm" install --profile release --prefix "$FO_TOOLS")
+            echo "$FO_COMMIT" > "$FO_TOOLS/commit"
           fi
           echo "$FO_TOOLS/bin" >> "$GITHUB_PATH"
       - name: Check
