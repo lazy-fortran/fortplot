@@ -31,10 +31,8 @@ docker run --rm -it -v $(pwd):/workspace fortplot bash
 
 ## CI Integration
 
-The container workflow builds and tests on the merge queue, on the default
-branch after a push, and on manual dispatch. Pull requests trigger the
-workflow but its build job waits for the merge queue. See
-`.github/workflows/container.yml` for the current conditions.
+The container workflow builds the image after each push to the default
+branch and publishes it. See `.github/workflows/container.yml`.
 
 ## Publishing
 

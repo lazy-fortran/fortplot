@@ -1,28 +1,21 @@
 name: Container Build
 
 on:
-  merge_group:
-    types: [checks_requested]
   push:
     branches: ["main"]
 
-  pull_request:
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || format('{0}-{1}', github.ref, github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   container-build-test:
-    if: >-
-      github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
-    name: Container build and test
-    # Merge-queue validation uses the isolated Docker VM runner; image
-    # publication on main stays hosted.
-    runs-on: ${{ github.event_name == 'merge_group' && fromJSON('["self-hosted", "itp-docker-vm"]') || 'ubuntu-latest' }}
+    name: Container build and publish
+    runs-on: ubuntu-latest
 
     steps:
     - uses: actions/checkout@v5
@@ -30,31 +23,14 @@ jobs:
     - name: Build Docker image
       run: docker build -t fortplot .
 
-    - name: Build project in container
-      if: github.event_name == 'merge_group'
-      run: docker run --rm -v $(pwd):/workspace fortplot make build
-
-    - name: Build examples in container
-      if: github.event_name == 'merge_group'
-      run: docker run --rm -v $(pwd):/workspace fortplot make example ARGS="basic_plots"
-
-    - name: Build more examples in container
-      if: github.event_name == 'merge_group'
-      run: docker run --rm -v $(pwd):/workspace fortplot bash -c 'make example ARGS="legend_demo" && make example ARGS="contour_demo" && make example ARGS="marker_demo" && make example ARGS="format_string_demo"'
-
-    - name: Verify artifacts in container
-      if: github.event_name == 'merge_group'
-      run: docker run --rm -v $(pwd):/workspace fortplot make verify-artifacts
-
-    - name: Run tests in container
-      if: github.event_name == 'merge_group'
-      run: docker run --rm -v $(pwd):/workspace fortplot bash -c 'export FORTPLOT_ENABLE_FFMPEG=0 && export OMP_NUM_THREADS=2 && timeout 10m bash -c "make test-build && make test-ci"'
-
     - name: Publish to GHCR
-      if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+      env:
+        TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        ACTOR: ${{ github.actor }}
+        IMAGE: ghcr.io/${{ github.repository }}/fortplot
       run: |
-        echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-        docker tag fortplot ghcr.io/${{ github.repository }}/fortplot:${{ github.sha }}
-        docker tag fortplot ghcr.io/${{ github.repository }}/fortplot:latest
-        docker push ghcr.io/${{ github.repository }}/fortplot:${{ github.sha }}
-        docker push ghcr.io/${{ github.repository }}/fortplot:latest
+        echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+        docker tag fortplot "$IMAGE:$GITHUB_SHA"
+        docker tag fortplot "$IMAGE:latest"
+        docker push "$IMAGE:$GITHUB_SHA"
+        docker push "$IMAGE:latest"
