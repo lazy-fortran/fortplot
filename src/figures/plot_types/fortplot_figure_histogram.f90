@@ -7,14 +7,15 @@ module fortplot_figure_histogram
     use, intrinsic :: iso_fortran_env, only: wp => real64
     use fortplot_plot_data, only: plot_data_t, PLOT_TYPE_HISTOGRAM
     use fortplot_figure_initialization, only: figure_state_t
+    use fortplot_figure_plot_management, only: next_plot_color
     implicit none
 
     private
     public :: calculate_histogram_bins, create_histogram_line_data, &
               hist_figure
-    
+
 contains
-    
+
     subroutine calculate_histogram_bins(data, n_bins, normalize_density, &
                                        bin_edges, bin_counts, range, &
                                        weights, cumulative)
@@ -104,7 +105,7 @@ contains
         end if
 
     end subroutine calculate_histogram_bins
-    
+
     subroutine create_histogram_line_data(bin_edges, bin_counts, x_data, y_data, &
                                           horizontal)
         !! Create line data for histogram visualization as connected rectangles.
@@ -278,8 +279,7 @@ contains
         if (present(color)) then
             plots(plot_idx)%color = color
         else
-            plots(plot_idx)%color = state%colors(:, mod(plot_idx - 1, &
-                                                        size(state%colors, 2)) + 1)
+            plots(plot_idx)%color = next_plot_color(state, plots(1:plot_idx - 1))
         end if
 
         if (present(label)) then

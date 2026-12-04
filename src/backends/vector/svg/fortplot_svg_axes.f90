@@ -2,6 +2,8 @@ module fortplot_svg_axes
     !! Standalone SVG axes and label rendering
 
    use, intrinsic :: iso_fortran_env, only: wp => real64
+   use fortplot_pdf_axes_tick_data, only: initialize_tick_arrays, &
+      generate_x_axis_ticks, generate_y_axis_ticks
    implicit none
 
    private
@@ -34,7 +36,8 @@ contains
          x_date_format, y_date_format, &
          z_min, z_max, has_3d_plots, &
          custom_xticks, custom_xtick_labels, &
-         custom_yticks, custom_ytick_labels)
+         custom_yticks, custom_ytick_labels, &
+         view_x_min, view_x_max, view_y_min, view_y_max)
       character(len=:), allocatable, intent(inout) :: svg_content
       real(wp), intent(in) :: pa_left, pa_right, pa_bottom, pa_top
       character(len=*), intent(in) :: xscale, yscale
@@ -47,20 +50,18 @@ contains
       real(wp), intent(in), optional :: custom_xticks(:), custom_yticks(:)
       character(len=*), intent(in), optional :: custom_xtick_labels(:)
       character(len=*), intent(in), optional :: custom_ytick_labels(:)
+      real(wp), intent(in), optional :: view_x_min, view_x_max
+      real(wp), intent(in), optional :: view_y_min, view_y_max
       character(len=1024) :: elem
-      real(wp) :: mid_x, mid_y
+      real(wp) :: mid_x, mid_y, vx0, vx1, vy0, vy1
 
-      associate (xs => xscale, ys => yscale, st => symlog_threshold, &
-            zmi => z_min, zma => z_max, h3d => has_3d_plots)
+      associate (zmi => z_min, zma => z_max, h3d => has_3d_plots)
       end associate
-      if (present(x_date_format)) then
-         associate (unused_xfmt => len_trim(x_date_format))
-         end associate
-      end if
-      if (present(y_date_format)) then
-         associate (unused_yfmt => len_trim(y_date_format))
-         end associate
-      end if
+      vx0 = x_min; vx1 = x_max; vy0 = y_min; vy1 = y_max
+      if (present(view_x_min)) vx0 = view_x_min
+      if (present(view_x_max)) vx1 = view_x_max
+      if (present(view_y_min)) vy0 = view_y_min
+      if (present(view_y_max)) vy1 = view_y_max
 
       write (elem, '(A,F0.3,A,F0.3,A,F0.3,A,F0.3,A)') &
          '<rect x="', pa_left, '" y="', pa_top, '" width="', pa_right - pa_left, &
@@ -68,7 +69,8 @@ contains
       svg_content = svg_content//elem//new_line('a')
 
       call svg_draw_ticks(svg_content, pa_left, pa_right, pa_bottom, pa_top, &
-         x_min, x_max, y_min, y_max, custom_xticks, &
+         xscale, yscale, symlog_threshold, x_min, x_max, y_min, y_max, &
+         x_date_format, y_date_format, vx0, vx1, vy0, vy1, custom_xticks, &
          custom_xtick_labels, custom_yticks, custom_ytick_labels)
 
       mid_x = (pa_left + pa_right)/2.0_wp
@@ -108,71 +110,125 @@ contains
    end subroutine svg_draw_axes_labels_impl
 
    subroutine svg_draw_ticks(svg_content, pa_left, pa_right, pa_bottom, pa_top, &
-         x_min, x_max, y_min, y_max, custom_xticks, &
+         xscale, yscale, symlog_threshold, x_min, x_max, y_min, y_max, &
+         x_date_format, y_date_format, view_x_min, view_x_max, &
+         view_y_min, view_y_max, custom_xticks, &
          custom_xtick_labels, custom_yticks, custom_ytick_labels)
+      !! Ticks come from the locator and formatter shared with the PDF and
+      !! raster backends, so all formats show the same values.
       character(len=:), allocatable, intent(inout) :: svg_content
       real(wp), intent(in) :: pa_left, pa_right, pa_bottom, pa_top
+      character(len=*), intent(in) :: xscale, yscale
+      real(wp), intent(in) :: symlog_threshold
       real(wp), intent(in) :: x_min, x_max, y_min, y_max
+      character(len=*), intent(in), optional :: x_date_format, y_date_format
+      real(wp), intent(in) :: view_x_min, view_x_max, view_y_min, view_y_max
       real(wp), intent(in), optional :: custom_xticks(:), custom_yticks(:)
       character(len=*), intent(in), optional :: custom_xtick_labels(:)
       character(len=*), intent(in), optional :: custom_ytick_labels(:)
-      character(len=1024) :: elem, val_str
+      ! SVG user units are pixels at 100 DPI; the tick budget expects points.
+      real(wp), parameter :: PT_PER_PX = 0.72_wp
+      real(wp), allocatable :: xpos(:), ypos(:)
+      character(len=50), allocatable :: xlab(:), ylab(:)
+      character(len=1024) :: elem
       integer :: i, nx, ny
-      logical :: custom_x, custom_y
-      real(wp) :: tick_x, tick_y, val
+      real(wp) :: tick_x, tick_y
 
-      custom_x = .false.
-      custom_y = .false.
-      if (present(custom_xticks) .and. present(custom_xtick_labels)) then
-         custom_x = size(custom_xticks) == size(custom_xtick_labels)
-      end if
-      if (present(custom_yticks) .and. present(custom_ytick_labels)) then
-         custom_y = size(custom_yticks) == size(custom_ytick_labels)
-      end if
-      nx = 5
-      ny = 5
-      if (custom_x) nx = size(custom_xticks)
-      if (custom_y) ny = size(custom_yticks)
+      call initialize_tick_arrays(pa_right - pa_left, pa_bottom - pa_top, nx, ny, &
+         xpos, ypos, xlab, ylab)
+      call generate_x_axis_ticks(x_min, x_max, nx, 0.0_wp, &
+         (pa_right - pa_left)*PT_PER_PX, xpos, xlab, xscale, &
+         date_format=x_date_format, symlog_threshold=symlog_threshold, &
+         custom_xticks=custom_xticks, custom_xtick_labels=custom_xtick_labels, &
+         view_min=view_x_min, view_max=view_x_max)
+      call generate_y_axis_ticks(y_min, y_max, ny, 0.0_wp, &
+         (pa_bottom - pa_top)*PT_PER_PX, ypos, ylab, yscale, &
+         date_format=y_date_format, symlog_threshold=symlog_threshold, &
+         custom_yticks=custom_yticks, custom_ytick_labels=custom_ytick_labels, &
+         view_min=view_y_min, view_max=view_y_max)
+
       do i = 1, nx
-         val = x_min + real(i - 1, wp)/4.0_wp*(x_max - x_min)
-         if (custom_x) val = custom_xticks(i)
-         if (val < x_min .or. val > x_max) cycle
-         tick_x = 0.5_wp*(pa_left + pa_right)
-         if (x_max > x_min) &
-            tick_x = pa_left + (val - x_min)/(x_max - x_min)*(pa_right - pa_left)
-         write (val_str, '(G10.3)') val
-         if (custom_x) val_str = custom_xtick_labels(i)
+         tick_x = pa_left + xpos(i)/PT_PER_PX
          write (elem, '(A,F0.3,A,F0.3,A,F0.3,A,F0.3,A)') &
             '<line x1="', tick_x, '" y1="', pa_bottom, &
             '" x2="', tick_x, '" y2="', pa_bottom + 5.0_wp, '" stroke="black"/>'
-         svg_content = svg_content//elem//new_line('a')
-         write (elem, '(A,F0.3,A,F0.3,A,A,A)') &
+         svg_content = svg_content//trim(elem)//new_line('a')
+         write (elem, '(A,F0.3,A,F0.3,A)') &
             '<text x="', tick_x, '" y="', pa_bottom + 18.0_wp, &
-            '" font-family="sans-serif" font-size="10" text-anchor="middle">', &
-            trim(adjustl(val_str)), '</text>'
-         svg_content = svg_content//elem//new_line('a')
+            '" font-family="sans-serif" font-size="10" text-anchor="middle">'
+         svg_content = svg_content//trim(elem)//svg_tick_text(xlab(i))// &
+            '</text>'//new_line('a')
       end do
 
       do i = 1, ny
-         val = y_max - real(i - 1, wp)/4.0_wp*(y_max - y_min)
-         if (custom_y) val = custom_yticks(i)
-         if (val < y_min .or. val > y_max) cycle
-         tick_y = 0.5_wp*(pa_top + pa_bottom)
-         if (y_max > y_min) &
-            tick_y = pa_top + (y_max - val)/(y_max - y_min)*(pa_bottom - pa_top)
-         write (val_str, '(G10.3)') val
-         if (custom_y) val_str = custom_ytick_labels(i)
+         tick_y = pa_bottom - ypos(i)/PT_PER_PX
          write (elem, '(A,F0.3,A,F0.3,A,F0.3,A,F0.3,A)') &
             '<line x1="', pa_left - 5.0_wp, '" y1="', tick_y, &
             '" x2="', pa_left, '" y2="', tick_y, '" stroke="black"/>'
-         svg_content = svg_content//elem//new_line('a')
-         write (elem, '(A,F0.3,A,F0.3,A,A,A)') &
+         svg_content = svg_content//trim(elem)//new_line('a')
+         write (elem, '(A,F0.3,A,F0.3,A)') &
             '<text x="', pa_left - 8.0_wp, '" y="', tick_y + 4.0_wp, &
-            '" font-family="sans-serif" font-size="10" text-anchor="end">', &
-            trim(adjustl(val_str)), '</text>'
-         svg_content = svg_content//elem//new_line('a')
+            '" font-family="sans-serif" font-size="10" text-anchor="end">'
+         svg_content = svg_content//trim(elem)//svg_tick_text(ylab(i))// &
+            '</text>'//new_line('a')
       end do
-
    end subroutine svg_draw_ticks
+
+   function svg_tick_text(label) result(text)
+      !! SVG markup of a tick label: `$10^{k}$` becomes 10 with a raised k,
+      !! and other labels are escaped for XML.
+      character(len=*), intent(in) :: label
+      character(len=:), allocatable :: text
+      character(len=:), allocatable :: s
+      integer :: caret, close_brace, open_brace
+
+      s = trim(adjustl(label))
+      if (len(s) >= 2) then
+         if (s(1:1) == '$' .and. s(len(s):len(s)) == '$') s = s(2:len(s) - 1)
+      end if
+      caret = index(s, '^')
+      if (caret > 1) then
+         open_brace = caret + 1
+         close_brace = len(s) + 1
+         if (open_brace <= len(s)) then
+            if (s(open_brace:open_brace) == '{') then
+               close_brace = index(s(open_brace:), '}') + open_brace - 1
+               if (close_brace < open_brace) close_brace = len(s) + 1
+               open_brace = open_brace + 1
+            end if
+         end if
+         text = times_sign(xml_escape(s(1:caret - 1)))//'<tspan baseline-shift="super" '// &
+            'font-size="7">'//xml_escape(s(open_brace:close_brace - 1))//'</tspan>'
+      else
+         text = times_sign(xml_escape(s))
+      end if
+   end function svg_tick_text
+
+   pure function times_sign(s) result(out)
+      !! Replaces the mathtext command \\times by the multiplication sign.
+      character(len=*), intent(in) :: s
+      character(len=:), allocatable :: out
+      integer :: k
+
+      out = s
+      k = index(out, achar(92)//'times')
+      if (k > 0) out = out(1:k - 1)//'&#215;'//out(k + 6:)
+   end function times_sign
+
+   pure function xml_escape(s) result(out)
+      character(len=*), intent(in) :: s
+      character(len=:), allocatable :: out
+      integer :: i
+
+      out = ''
+      do i = 1, len(s)
+         select case (s(i:i))
+         case ('<'); out = out//'&lt;'
+         case ('>'); out = out//'&gt;'
+         case ('&'); out = out//'&amp;'
+         case default; out = out//s(i:i)
+         end select
+      end do
+   end function xml_escape
 
 end module fortplot_svg_axes

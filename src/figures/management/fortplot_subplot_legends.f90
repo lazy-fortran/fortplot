@@ -32,7 +32,11 @@ contains
         call legend_plot_pixel_dimensions(backend, width, height, legend)
         call resolve_best_legend_position(legend, subplot%plots, subplot%plot_count, &
                                           backend%x_min, backend%x_max, &
-                                          backend%y_min, backend%y_max, width, height)
+                                          backend%y_min, backend%y_max, width, height, &
+                                          subplot%xscale, subplot%yscale, &
+                                          subplot%symlog_threshold, &
+                                          subplot%symlog_base, &
+                                          subplot%symlog_linscale)
         call legend_render(legend, backend)
     end subroutine
 end module

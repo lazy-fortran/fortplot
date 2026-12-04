@@ -84,8 +84,8 @@ contains
     end subroutine validate_plot_data
 
     pure function next_plot_color(state, plots) result(color)
-        !! Next colour from the line cycle (plot/axhline/axvline). matplotlib
-        !! advances the line property cycle only for line artists; scatter and
+        !! Next colour from the line cycle (plot/axhline/axvline/hist). matplotlib
+        !! advances the line property cycle for lines and histograms; scatter and
         !! contour draw from the patch/colormap path and never touch it. When the
         !! plots array is supplied, count existing line artists so an intervening
         !! scatter or contour does not skip a colour. Without it, fall back to the
@@ -104,7 +104,10 @@ contains
         if (present(plots)) then
             n_line = 0
             do i = 1, min(state%plot_count, size(plots))
-                if (plots(i)%plot_type == PLOT_TYPE_LINE) n_line = n_line + 1
+                select case (plots(i)%plot_type)
+                case (PLOT_TYPE_LINE, PLOT_TYPE_HISTOGRAM)
+                    n_line = n_line + 1
+                end select
             end do
             color = state%colors(:, mod(n_line, palette_size) + 1)
         else
@@ -113,7 +116,7 @@ contains
     end function next_plot_color
 
     pure function next_patch_color(state, plots) result(color)
-        !! Next colour from the patch cycle (scatter/fill/bar/histogram).
+        !! Next colour from the patch cycle (scatter/fill/bar).
         !! matplotlib cycles patches independently of lines, so the first
         !! scatter or filled area is tab:blue even when a line was drawn before
         !! it, and a following line plot still starts at tab:blue. Counts
@@ -132,8 +135,7 @@ contains
         n_patch = 0
         do i = 1, min(state%plot_count, size(plots))
             select case (plots(i)%plot_type)
-            case (PLOT_TYPE_FILL, PLOT_TYPE_BAR, PLOT_TYPE_HISTOGRAM, &
-                  PLOT_TYPE_SCATTER)
+            case (PLOT_TYPE_FILL, PLOT_TYPE_BAR, PLOT_TYPE_SCATTER)
                 n_patch = n_patch + 1
             end select
         end do

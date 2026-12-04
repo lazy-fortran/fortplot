@@ -18,6 +18,7 @@ module fortplot_figure_render_engine
     use fortplot_subplot_rendering, only: render_subplots
     use fortplot_png, only: png_context
     use fortplot_pdf, only: pdf_context
+    use fortplot_svg, only: svg_context
     use fortplot_ascii, only: ascii_context, ASCII_CHAR_ASPECT
     use fortplot_figure_render_steps, only: &
         render_background_and_grid, render_axes_and_plots, &
@@ -237,41 +238,56 @@ contains
                 end do
             end if
         class is (pdf_context)
-            if (allocated(bk%custom_xtick_positions)) &
-                deallocate (bk%custom_xtick_positions)
-            if (allocated(bk%custom_ytick_positions)) &
-                deallocate (bk%custom_ytick_positions)
-            if (allocated(bk%custom_xtick_labels)) &
-                deallocate (bk%custom_xtick_labels)
-            if (allocated(bk%custom_ytick_labels)) &
-                deallocate (bk%custom_ytick_labels)
-            if (state%custom_xticks_set .and. &
-                allocated(state%custom_xtick_positions) .and. &
-                allocated(state%custom_xtick_labels)) then
-                n = min(size(state%custom_xtick_positions), &
-                        size(state%custom_xtick_labels))
-                allocate (bk%custom_xtick_positions(n))
-                allocate (bk%custom_xtick_labels(n))
-                do i = 1, n
-                    bk%custom_xtick_positions(i) = state%custom_xtick_positions(i)
-                    bk%custom_xtick_labels(i) = state%custom_xtick_labels(i)
-                end do
-            end if
-            if (state%custom_yticks_set .and. &
-                allocated(state%custom_ytick_positions) .and. &
-                allocated(state%custom_ytick_labels)) then
-                n = min(size(state%custom_ytick_positions), &
-                        size(state%custom_ytick_labels))
-                allocate (bk%custom_ytick_positions(n))
-                allocate (bk%custom_ytick_labels(n))
-                do i = 1, n
-                    bk%custom_ytick_positions(i) = state%custom_ytick_positions(i)
-                    bk%custom_ytick_labels(i) = state%custom_ytick_labels(i)
-                end do
-            end if
+            call copy_state_ticks(state, bk%custom_xtick_positions, &
+                bk%custom_xtick_labels, bk%custom_ytick_positions, &
+                bk%custom_ytick_labels)
+        class is (svg_context)
+            call copy_state_ticks(state, bk%custom_xtick_positions, &
+                bk%custom_xtick_labels, bk%custom_ytick_positions, &
+                bk%custom_ytick_labels)
         class default
         end select
     end subroutine apply_raster_config
+
+    subroutine copy_state_ticks(state, xpos, xlab, ypos, ylab)
+        !! Explicit ticks of the figure for a vector backend.
+        type(figure_state_t), intent(in) :: state
+        real(wp), allocatable, intent(inout) :: xpos(:), ypos(:)
+        character(len=*), allocatable, intent(inout) :: xlab(:), ylab(:)
+
+        if (allocated(xpos)) deallocate (xpos)
+        if (allocated(xlab)) deallocate (xlab)
+        if (allocated(ypos)) deallocate (ypos)
+        if (allocated(ylab)) deallocate (ylab)
+        if (state%custom_xticks_set .and. &
+            allocated(state%custom_xtick_positions) .and. &
+            allocated(state%custom_xtick_labels)) then
+            call copy_axis_ticks(state%custom_xtick_positions, &
+                state%custom_xtick_labels, xpos, xlab)
+        end if
+        if (state%custom_yticks_set .and. &
+            allocated(state%custom_ytick_positions) .and. &
+            allocated(state%custom_ytick_labels)) then
+            call copy_axis_ticks(state%custom_ytick_positions, &
+                state%custom_ytick_labels, ypos, ylab)
+        end if
+    end subroutine copy_state_ticks
+
+    subroutine copy_axis_ticks(positions, labels, out_positions, out_labels)
+        real(wp), intent(in) :: positions(:)
+        character(len=*), intent(in) :: labels(:)
+        real(wp), allocatable, intent(inout) :: out_positions(:)
+        character(len=*), allocatable, intent(inout) :: out_labels(:)
+        integer :: i, n
+
+        n = min(size(positions), size(labels))
+        allocate (out_positions(n))
+        allocate (out_labels(n))
+        do i = 1, n
+            out_positions(i) = positions(i)
+            out_labels(i) = labels(i)
+        end do
+    end subroutine copy_axis_ticks
 
     subroutine compute_all_data_ranges(state, plots, plot_count)
         type(figure_state_t), intent(inout) :: state
