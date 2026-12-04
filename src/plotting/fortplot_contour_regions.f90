@@ -1,39 +1,27 @@
 module fortplot_contour_regions
-    !! Contour polygon decomposition for extracting filled regions
-    !! 
-    !! This module provides functions for decomposing 2D contour data into
-    !! polygonal regions between contour levels, supporting filled contour
-    !! visualization across PNG, PDF, and ASCII backends.
-    !!
-    !! = Key Types =
-    !! - contour_region_t: Represents a single contour region with boundary
-    !! - contour_polygon_t: Polygon boundary with points
-    !!
-    !! = Core Functions =
-    !! - extract_contour_regions: Main polygon decomposition function
-    !! - get_region_boundaries: Extract boundary points for regions
-    !!
-    !! Author: fortplot contributors
-    
+    !! Decomposes gridded data into polygons between contour levels for filled
+    !! contours, with `contour_region_t`, `contour_polygon_t` and
+    !! `extract_contour_regions`.
+
     use iso_fortran_env, only: wp => real64
     use fortplot_constants, only: EPSILON_GEOMETRY
     use fortplot_contour_algorithms, only: calculate_marching_squares_config, &
                                            get_contour_lines
     implicit none
-    
+
     private
-    
+
     ! Public interface
     public :: contour_region_t, contour_polygon_t
     public :: extract_contour_regions
-    
+
     type :: contour_polygon_t
         !! Polygon boundary with ordered vertex points
         real(wp), allocatable :: x(:)    ! X coordinates of boundary vertices
         real(wp), allocatable :: y(:)    ! Y coordinates of boundary vertices
         logical :: is_closed = .false.   ! Whether polygon is closed
     end type contour_polygon_t
-    
+
     type :: contour_region_t
         !! Region between contour levels with boundary polygons
         real(wp) :: level_min = 0.0_wp   ! Lower contour level
@@ -41,38 +29,38 @@ module fortplot_contour_regions
         type(contour_polygon_t), allocatable :: boundaries(:)  ! Boundary polygons
         integer :: region_id = 0         ! Unique region identifier
     end type contour_region_t
-    
+
 contains
 
     function extract_contour_regions(x_grid, y_grid, z_grid, levels) result(regions)
         !! Extract polygonal regions between contour levels using marching squares
-        !! 
+        !!
         !! Given: 2D grid data and contour levels
         !! When: Processing grid to find regions between levels
         !! Then: Returns array of regions with boundary polygons
         !!
         !! This is the main function for contour polygon decomposition that
         !! enables filled contour rendering across all backends.
-        
+
         real(wp), contiguous, intent(in) :: x_grid(:)     ! X coordinates of grid points
         real(wp), contiguous, intent(in) :: y_grid(:)     ! Y coordinates of grid points
         real(wp), contiguous, intent(in) :: z_grid(:, :)  ! Z values at grid points
         real(wp), contiguous, intent(in) :: levels(:)     ! Contour levels to extract
         type(contour_region_t), allocatable :: regions(:)
-        
+
         integer :: n_levels, n_regions
         integer :: i
-        
+
         n_levels = size(levels)
         n_regions = n_levels + 1  ! One more region than levels
-        
+
         ! Allocate regions array
         allocate(regions(n_regions))
-        
+
         ! Create regions between and around contour levels
         do i = 1, n_regions
             regions(i)%region_id = i
-            
+
             if (i == 1) then
                 ! Region below first level
                 regions(i)%level_min = minval(z_grid) - 1.0_wp
@@ -86,16 +74,16 @@ contains
                 regions(i)%level_min = levels(max(1, i - 1))
                 regions(i)%level_max = levels(min(n_levels, i))
             end if
-            
+
             ! Extract boundary polygons for this region
             call extract_region_boundaries(x_grid, y_grid, z_grid, &
                                           regions(i)%level_min, &
                                           regions(i)%level_max, &
                                           regions(i)%boundaries)
         end do
-        
+
     end function extract_contour_regions
-    
+
     subroutine extract_region_boundaries(x_grid, y_grid, z_grid, level_min, &
                                          level_max, boundaries)
         !! Extract closed boundary rings for the band [level_min, level_max].
@@ -185,7 +173,7 @@ contains
         end subroutine add_pair
 
     end subroutine extract_region_boundaries
-    
+
     subroutine finalize_boundaries(contour_x, contour_y, contour_count, boundaries)
         !! Create one or more boundary polygons by chaining contour segments
         real(wp), contiguous, intent(in) :: contour_x(:), contour_y(:)

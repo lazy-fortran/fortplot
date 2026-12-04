@@ -29,7 +29,7 @@ make verify-artifacts
 Inspect the rendered output and include enough evidence in the pull request
 to show the corrected curve, geometry or text. The independent Matplotlib
 checks and their limits are described in
-[verification scope](doc/internals/visual-parity.md).
+[verification scope](doc/developer/visual-parity.md).
 
 Use free-form Fortran with explicit declarations and imports. Keep modules
 and procedures focused: aim for fewer than 500 lines per module and 50 per
@@ -39,12 +39,11 @@ in the type's defining module. Test directories should stay below 50 files.
 
 ## Documentation
 
-The documentation source is `doc/`. `make doc` builds the examples, generates
-their pages and media, and runs FORD into `build/doc/`. Install its dependencies
-from `doc/requirements-doc.txt` separately from library dependencies.
-Keep the gallery's per-example media directories intact: generated pages
-refer to `../../media/examples/<example>/<file>.png`.
+The documentation source is `README.md` (front page), `doc/` (guides and
+example gallery) and the doc comments in `src/`. `fo doc` runs the gallery
+examples and builds the site with fdoc into `build/doc/`, as described in the
+[developer guide](doc/developer/index.md).
 
 Update the user guide for public API changes and add user-visible changes to
-[CHANGELOG.md](CHANGELOG.md). The [release process](doc/internals/releases.md)
+[CHANGELOG.md](CHANGELOG.md). The [release process](doc/developer/releases.md)
 describes versioning and release checks.

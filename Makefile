@@ -47,7 +47,7 @@ CI_FPM_TEST_TARGETS += test_svg_savefig
 CI_FPM_TEST_TARGETS += test_new_plot_types
 CI_FPM_TEST_TARGETS += test_ascii_animation_output
 
-.PHONY: all build example debug test clean help doc create_build_dirs create_test_dirs validate-output test-docs verify-functionality verify-setup verify-with-evidence verify-size-compliance verify-complexity verify-directory-structure issue-branch issue-open-pr pr-merge pr-cleanup issue-loop issue-loop-dry git-prune verify-warnings
+.PHONY: all build example debug test clean help doc create_build_dirs create_test_dirs validate-output verify-functionality verify-setup verify-with-evidence verify-size-compliance verify-complexity verify-directory-structure issue-branch issue-open-pr pr-merge pr-cleanup issue-loop issue-loop-dry git-prune verify-warnings
 
 # Default target
 all: build
@@ -226,58 +226,9 @@ release:
 run-release:
 	fpm run --profile release $(ARGS)
 
-# Build documentation with FORD
+# Build the documentation site into build/doc
 doc:
-	# Build all examples before generating pages so embedded ASCII matches media
-	$(MAKE) example >/dev/null
-	@echo "Updating documentation index from example directories..."
-	@fpm run $(FPM_FLAGS_TEST) --target update_example_index >/dev/null
-	@echo "Regenerating example documentation pages..."
-	# Drop previously generated pages first. The generator only writes pages for
-	# examples that currently exist, so without this a page for a deleted
-	# example lingers and FORD keeps publishing it. index.md is the hand-written
-	# template carrying the AUTO_EXAMPLES markers and must survive.
-	@find doc/examples -maxdepth 1 -name '*.md' ! -name 'index.md' -delete
-	@fpm run --example $(FPM_FLAGS_TEST) generate_example_docs >/dev/null
-	# Generate doc.md from README.md (strip badge and title - FORD adds title from fpm.toml)
-	grep -v 'img.shields.io' README.md | sed '1{/^# fortplot$$/d}' > doc.md
-	# Create doc/media/examples directory structure and copy images from output
-	# This ensures markdown references like ../../media/examples/{name}/{file}.png resolve correctly
-	#
-	# Rebuild from scratch: the copy below only ever adds, so without this any
-	# directory that once appeared here would ship forever after its example was
-	# deleted. doc/media is generated output (gitignored), never hand-edited.
-	rm -rf doc/media/examples
-	mkdir -p doc/media/examples
-	# Copy ONLY directories backed by a real example/fortran/<name>/ source dir.
-	# output/example/fortran/ is a shared scratch area that test programs also
-	# write into, and unfiltered copying published those fixtures to the site.
-	for dir in output/example/fortran/*/; do \
-		if [ -d "$$dir" ]; then \
-			example_name=$$(basename "$$dir"); \
-			if [ ! -d "example/fortran/$$example_name" ]; then \
-				echo "doc: skipping $$example_name (no example/fortran/$$example_name source)"; \
-				continue; \
-			fi; \
-			mkdir -p "doc/media/examples/$$example_name"; \
-			cp "$$dir"*.png "doc/media/examples/$$example_name/" 2>/dev/null || true; \
-			cp "$$dir"*.txt "doc/media/examples/$$example_name/" 2>/dev/null || true; \
-			cp "$$dir"*.pdf "doc/media/examples/$$example_name/" 2>/dev/null || true; \
-			cp "$$dir"*.mp4 "doc/media/examples/$$example_name/" 2>/dev/null || true; \
-		fi; \
-	done
-	# Run FORD to generate documentation structure
-	ford doc.md
-	# Copy example media files to BOTH possible link roots used in pages
-	# Some pages link '../media/...' (relative to page/examples), others '../../media/...'
-	# So stage to: build/doc/page/media/... and build/doc/media/...
-	mkdir -p build/doc/page/media/examples build/doc/media/examples
-	# Copy from doc/media (now populated with images from output) into both
-	if [ -d doc/media/examples ]; then \
-		cp -r doc/media/examples/* build/doc/page/media/examples/ 2>/dev/null || true; \
-		cp -r doc/media/examples/* build/doc/media/examples/ 2>/dev/null || true; \
-	fi
-
+	fo doc
 
 # Validate functional output generation
 validate-output: create_build_dirs
@@ -286,20 +237,9 @@ validate-output: create_build_dirs
 	fpm test $(FPM_FLAGS_TEST) --target test_output_validation
 	@echo "Functional output validation completed successfully"
 
-# Test documentation-related targets (run existing doc tests)
-test-docs: create_build_dirs
-	$(call _timeout_notice)
-	@echo "Running documentation tests$(if $(TIMEOUT_PREFIX), with timeout $(TEST_TIMEOUT),)..."
-	@mkdir -p output/test
-	@$(TIMEOUT_PREFIX) fpm test $(FPM_FLAGS_TEST) --target test_doc_core || exit 1
-	@$(TIMEOUT_PREFIX) fpm test $(FPM_FLAGS_TEST) --target test_doc_processing_output || exit 1
-	@$(TIMEOUT_PREFIX) fpm test $(FPM_FLAGS_TEST) --target test_docs_index_pages || exit 1
-	@$(TIMEOUT_PREFIX) bash scripts/test_validate_github_pages_images.sh || exit 1
-	@$(TIMEOUT_PREFIX) bash scripts/test_test_ci_artifact_gate.sh || exit 1
-	@echo "Documentation tests completed successfully"
-
 # Run comprehensive functional tests
-test-functional: test validate-output test-docs
+test-functional: test validate-output
+	@bash scripts/test_test_ci_artifact_gate.sh
 	@echo "=== ALL FUNCTIONAL TESTS PASSED ==="
 
 # Strict artifact verification for rendering-related changes
@@ -417,7 +357,6 @@ help:
 	@echo "  test             - Run all tests"
 	@echo "  test-ci          - Run CI-optimized tests (skip heavy I/O, MPEG tests)"
 	@echo "  validate-output  - Run functional output validation tests"
-	@echo "  test-docs        - Test documentation examples"
 	@echo "  verify-functionality - Run comprehensive functionality preservation verification"
 	@echo "  verify-setup     - Setup functionality verification environment"
 	@echo "  verify-with-evidence - Run verification with fraud-proof evidence generation"
@@ -425,7 +364,7 @@ help:
 	@echo "  verify-complexity - Enforce procedure count budgets (Issue #937)"
 	@echo "  verify-directory-structure - Verify test/src directory structure limits (Issue #1702)"
 	@echo "  verify-warnings - Compile with aggressive warnings (-Werror)"
-	@echo "  doc              - Build documentation with FORD"
+	@echo "  doc              - Build the documentation site with fo doc"
 	@echo "  clean       - Clean build artifacts"
 	@echo "  release     - Build with optimizations"
 	@echo "  run-release - Run optimized build"

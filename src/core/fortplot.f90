@@ -1,70 +1,17 @@
 module fortplot
-    !! Top-level public interface for fortplot - Modern Fortran plotting library
+    !! Public interface of fortplot: the procedural plotting calls, the figure
+    !! object `figure_t`, animation, colours and the real kind `wp`.
     !!
-    !! This module serves as a thin facade that re-exports the complete fortplot API.
-    !! It delegates all functionality to specialized modules while maintaining full
-    !! backward compatibility with existing code.
+    !! ```fortran
+    !! use fortplot
+    !! call figure()
+    !! call plot(x, y, label="data")
+    !! call savefig("plot.png")
+    !! ```
     !!
-    !! = Architecture =
-    !! This module is organized as a facade pattern, delegating to:
-    !! - fortplot_matplotlib: Matplotlib-compatible pyplot-style functions
-    !! - fortplot_global: Global figure instance management
-    !! - fortplot_figure_core: Core figure type and constants
-    !! - fortplot_animation: Animation framework
-    !! - fortplot_validation: Testing utilities
-    !! - fortplot_colors: Color handling
-    !! - fortplot_contour_regions: Contour extraction
-    !! - fortplot_logging: Logging functionality
-    !!
-    !! = Key Types =
-    !! - figure_t: Main plotting canvas for creating and managing plots
-    !! - animation_t: Animation framework for dynamic visualizations
-    !! - color_t: Advanced color handling with matplotlib syntax support
-    !! - validation_result_t: Testing utilities for plot output validation
-    !!
-    !! = Core Plot Types =
-    !! - Line plots: plot(), add_plot() - Basic line and scatter plotting
-    !! - Contour plots: contour(), contourf() - 2D field visualization
-    !! - Heat maps: pcolormesh() - Pseudocolor mesh plots
-    !! - Vector fields: streamplot() - Flow visualization with streamlines
-    !! - Statistical: hist(), boxplot(), errorbar() - Data distribution plots
-    !! - 3D plots: add_3d_plot(), add_surface() - Three-dimensional visualization
-    !!
-    !! = Output Backends =
-    !! - PNG: High-quality raster graphics for publications
-    !! - PDF: Vector graphics for scalable documents
-    !! - ASCII: Terminal-based plots for remote/headless environments
-    !!
-    !! = Two Output Paths =
-    !! The pyplot-style `savefig()` and `figure_t%savefig()` always use the
-    !! direct-render path (PNG, PDF, or ASCII), dispatched by file extension.
-    !! They do NOT produce Vega-Lite JSON regardless of the suffix.
-    !!
-    !! The Vega-Lite spec path is a separate opt-in API:
-    !!   - Build marks: vl_line(), vl_point(), vl_bar(), vl_area()
-    !!   - Assemble: vl_layer_add(), vl_channel()
-    !!   - Export: figure_to_spec(), spec_to_json(), spec_to_json_file()
-    !!   - Persist: spec_savefig()
-    !!
-    !! Users porting mplvega scripts should note that mplvega's savefig dispatches
-    !! on `.vl.json`/`.html` suffixes to produce Vega-Lite output; fortplot's
-    !! savefig does not. Use the `vl_*`/`spec_*` API for that path.
-    !!
-    !! = Quick Start Examples =
-    !!   ! Simple line plot
-    !!   use fortplot
-    !!   call plot(x_data, y_data, label="measurements")
-    !!   call show()
-    !!
-    !!   ! Advanced figure with multiple plots
-    !!   type(figure_t) :: fig
-    !!   call fig%initialize(800, 600)
-    !!   call fig%add_plot(x, y, label="data", linestyle='-')
-    !!   call fig%add_contour(x_grid, y_grid, z_field)
-    !!   call fig%legend()
-    !!   call fig%savefig('results.pdf')
-    !!
-    !! Author: fortplot contributors
+    !! `savefig` and `figure_t%savefig` write PNG, PDF, SVG or text, chosen by
+    !! the file extension. Vega-Lite JSON comes from the separate `vl_*` and
+    !! `spec_*` procedures, for example `spec_savefig`.
 
     use iso_fortran_env, only: wp => real64
 
@@ -229,87 +176,22 @@ module fortplot
     ! STYLE CONSTANTS (matplotlib-compatible)
     ! =========================================================================
 
-    ! Line style constants
+    character(len=*), parameter, public :: LINESTYLE_SOLID = '-'      !! solid line
+    character(len=*), parameter, public :: LINESTYLE_DASHED = '--'    !! dashed line
+    character(len=*), parameter, public :: LINESTYLE_DOTTED = ':'     !! dotted line
+    character(len=*), parameter, public :: LINESTYLE_DASHDOT = '-.'   !! dash-dot line
+    character(len=*), parameter, public :: LINESTYLE_NONE = 'None'    !! no line, markers only
 
-    !! Solid line style for continuous data visualization
-    !! Usage: call plot(x, y, linestyle=LINESTYLE_SOLID)
-    !! Visual: ————————————————————
-    character(len=*), parameter, public :: LINESTYLE_SOLID = '-'
-
-    !! Dashed line style for highlighting trends or secondary data
-    !! Usage: call plot(x, y, linestyle=LINESTYLE_DASHED)
-    !! Visual: ---- ---- ---- ----
-    character(len=*), parameter, public :: LINESTYLE_DASHED = '--'
-
-    !! Dotted line style for reference lines or uncertainty bounds
-    !! Usage: call plot(x, y, linestyle=LINESTYLE_DOTTED)
-    !! Visual: ••••••••••••••••••••
-    character(len=*), parameter, public :: LINESTYLE_DOTTED = ':'
-
-    !! Dash-dot line style for mixed emphasis visualization
-    !! Usage: call plot(x, y, linestyle=LINESTYLE_DASHDOT)
-    !! Visual: ——•——•——•——•
-    character(len=*), parameter, public :: LINESTYLE_DASHDOT = '-.'
-
-    !! No line style - displays only markers without connecting lines
-    !! Usage: call plot(x, y, linestyle=LINESTYLE_NONE)
-    !! Visual: • • • • (markers only)
-    character(len=*), parameter, public :: LINESTYLE_NONE = 'None'
-
-    ! Marker style constants
-
-    !! Circular markers for standard data point visualization
-    !! Usage: call scatter(x, y, marker=MARKER_CIRCLE)
-    !! Visual: ● (filled circle)
-    character(len=*), parameter, public :: MARKER_POINT = '.'
-    character(len=*), parameter, public :: MARKER_CIRCLE = 'o'
-
-    !! Cross-shaped markers for outliers or special data points
-    !! Usage: call scatter(x, y, marker=MARKER_CROSS)
-    !! Visual: ✕ (diagonal cross)
-    character(len=*), parameter, public :: MARKER_CROSS = 'x'
-
-    !! Square markers for categorical or discrete data visualization
-    !! Usage: call scatter(x, y, marker=MARKER_SQUARE)
-    !! Visual: ■ (filled square)
-    character(len=*), parameter, public :: MARKER_SQUARE = 's'
-
-    !! Diamond-shaped markers for highlighting key data points
-    !! Usage: call scatter(x, y, marker=MARKER_DIAMOND)
-    !! Visual: ♦ (filled diamond)
-    character(len=*), parameter, public :: MARKER_DIAMOND = 'D'
-
-    !! Plus-sign markers for positive values or additive data
-    !! Usage: call scatter(x, y, marker=MARKER_PLUS)
-    !! Visual: ＋ (orthogonal plus)
-    character(len=*), parameter, public :: MARKER_PLUS = '+'
-
-    !! Star-shaped markers for exceptional or peak values
-    !! Usage: call scatter(x, y, marker=MARKER_STAR)
-    !! Visual: ★ (filled star)
-    character(len=*), parameter, public :: MARKER_STAR = '*'
-
-    !! Upward triangle markers for increasing trends or maxima
-    !! Usage: call scatter(x, y, marker=MARKER_TRIANGLE_UP)
-    !! Visual: ▲ (filled upward triangle)
-    character(len=*), parameter, public :: MARKER_TRIANGLE_UP = '^'
-
-    !! Downward triangle markers for decreasing trends or minima
-    !! Usage: call scatter(x, y, marker=MARKER_TRIANGLE_DOWN)
-    !! Visual: ▼ (filled downward triangle)
-    character(len=*), parameter, public :: MARKER_TRIANGLE_DOWN = 'v'
-
-    !! Pentagon-shaped markers for specialized scientific data
-    !! Usage: call scatter(x, y, marker=MARKER_PENTAGON)
-    !! Visual: ⬟ (filled pentagon)
-    character(len=*), parameter, public :: MARKER_PENTAGON = 'p'
-
-    !! Hexagon-shaped markers for crystallographic or geometric data
-    !! Usage: call scatter(x, y, marker=MARKER_HEXAGON)
-    !! Visual: ⬢ (filled hexagon)
-    character(len=*), parameter, public :: MARKER_HEXAGON = 'h'
-
-    ! This module is now a pure facade - no implementation code needed
-    ! All functionality is delegated to the specialized modules above
+    character(len=*), parameter, public :: MARKER_POINT = '.'          !! point
+    character(len=*), parameter, public :: MARKER_CIRCLE = 'o'         !! circle
+    character(len=*), parameter, public :: MARKER_CROSS = 'x'          !! diagonal cross
+    character(len=*), parameter, public :: MARKER_SQUARE = 's'         !! square
+    character(len=*), parameter, public :: MARKER_DIAMOND = 'D'        !! diamond
+    character(len=*), parameter, public :: MARKER_PLUS = '+'           !! plus sign
+    character(len=*), parameter, public :: MARKER_STAR = '*'           !! star
+    character(len=*), parameter, public :: MARKER_TRIANGLE_UP = '^'    !! upward triangle
+    character(len=*), parameter, public :: MARKER_TRIANGLE_DOWN = 'v'  !! downward triangle
+    character(len=*), parameter, public :: MARKER_PENTAGON = 'p'       !! pentagon
+    character(len=*), parameter, public :: MARKER_HEXAGON = 'h'        !! hexagon
 
 end module fortplot
