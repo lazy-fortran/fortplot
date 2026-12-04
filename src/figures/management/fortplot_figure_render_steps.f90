@@ -306,7 +306,9 @@ contains
 
         call resolve_best_legend_position(state%legend_data, plots, plot_count, &
             state%backend%x_min, state%backend%x_max, &
-            state%backend%y_min, state%backend%y_max, px_w, px_h)
+            state%backend%y_min, state%backend%y_max, px_w, px_h, &
+            state%xscale, state%yscale, state%symlog_threshold, &
+            state%symlog_base, state%symlog_linscale)
     end subroutine resolve_best_legend_for_state
 
     subroutine apply_aspect_ratio_if_needed(state, has_pie_plots)

@@ -10,6 +10,7 @@ module fortplot_legend_best
                                   PLOT_TYPE_BOXPLOT, PLOT_TYPE_PIE, PLOT_TYPE_SCATTER
     use fortplot_legend_layout, only: choose_best_legend_position
     use fortplot_legend_state, only: legend_t, LEGEND_BEST
+    use fortplot_scales, only: apply_scale_transform
     implicit none
 
     private
@@ -21,15 +22,22 @@ contains
 
     subroutine resolve_best_legend_position(legend, plots, plot_count, &
                                             x_min, x_max, y_min, y_max, &
-                                            pixel_plot_width, pixel_plot_height)
+                                            pixel_plot_width, pixel_plot_height, &
+                                            xscale, yscale, symlog_threshold, &
+                                            symlog_base, symlog_linscale)
         !! If the legend is in 'best' mode, pick the lowest-overlap position and
         !! retain automatic mode for subsequent renders. Coordinates are relative to
         !! the data window origin (x_min, y_min), matching the layout module.
+        !! The window is in scaled coordinates (log10 on log axes), so artist
+        !! points are transformed with the axis scales before scoring.
         type(legend_t), intent(inout) :: legend
         type(plot_data_t), intent(in) :: plots(:)
         integer, intent(in) :: plot_count
         real(wp), intent(in) :: x_min, x_max, y_min, y_max
         integer, intent(in) :: pixel_plot_width, pixel_plot_height
+        character(len=*), intent(in), optional :: xscale, yscale
+        real(wp), intent(in), optional :: symlog_threshold, symlog_base, &
+                                          symlog_linscale
 
         character(len=256), allocatable :: labels(:)
         real(wp), allocatable :: ax(:), ay(:), rectangles(:, :)
@@ -57,11 +65,59 @@ contains
 
         call collect_artist_points(plots, plot_count, x_min, y_min, &
                                    ax, ay, paths, rectangles)
+        call scale_artist_points(ax, ay, rectangles, x_min, y_min, xscale, &
+                                 yscale, symlog_threshold, symlog_base, &
+                                 symlog_linscale)
 
         legend%position = choose_best_legend_position(labels, data_width, &
             data_height, legend%num_entries, ax, ay, &
             pixel_plot_width, pixel_plot_height, paths, rectangles)
     end subroutine resolve_best_legend_position
+
+    subroutine scale_artist_points(ax, ay, rectangles, x_min, y_min, xscale, &
+                                   yscale, threshold, base, linscale)
+        !! Map window-relative data coordinates to window-relative scaled ones.
+        real(wp), intent(inout) :: ax(:), ay(:), rectangles(:, :)
+        real(wp), intent(in) :: x_min, y_min
+        character(len=*), intent(in), optional :: xscale, yscale
+        real(wp), intent(in), optional :: threshold, base, linscale
+        character(len=16) :: xs, ys
+        real(wp) :: thr
+        integer :: i
+
+        xs = 'linear'; if (present(xscale)) xs = xscale
+        ys = 'linear'; if (present(yscale)) ys = yscale
+        thr = 1.0_wp; if (present(threshold)) thr = threshold
+        if (trim(xs) /= 'linear') then
+            do i = 1, size(ax)
+                ax(i) = scaled(ax(i), xs, x_min)
+            end do
+            do i = 1, size(rectangles, 2)
+                rectangles(1, i) = scaled(rectangles(1, i), xs, x_min)
+                rectangles(3, i) = scaled(rectangles(3, i), xs, x_min)
+            end do
+        end if
+        if (trim(ys) /= 'linear') then
+            do i = 1, size(ay)
+                ay(i) = scaled(ay(i), ys, y_min)
+            end do
+            do i = 1, size(rectangles, 2)
+                rectangles(2, i) = scaled(rectangles(2, i), ys, y_min)
+                rectangles(4, i) = scaled(rectangles(4, i), ys, y_min)
+            end do
+        end if
+
+    contains
+
+        real(wp) function scaled(relative, scale, origin)
+            !! The collected points are data minus the scaled window origin.
+            real(wp), intent(in) :: relative, origin
+            character(len=*), intent(in) :: scale
+
+            scaled = apply_scale_transform(relative + origin, scale, thr, base, &
+                                           linscale) - origin
+        end function scaled
+    end subroutine scale_artist_points
 
     subroutine collect_artist_points(plots, plot_count, x_min, y_min, &
                                      ax, ay, paths, rectangles)

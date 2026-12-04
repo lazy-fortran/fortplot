@@ -444,7 +444,8 @@ contains
                     this%custom_xtick_positions, &
                     this%custom_xtick_labels, &
                     this%custom_ytick_positions, &
-                    this%custom_ytick_labels)
+                    this%custom_ytick_labels, &
+                    this%x_min, this%x_max, this%y_min, this%y_max)
     end subroutine svg_draw_axes_labels
 
     subroutine svg_save_coordinates(this, x_min, x_max, y_min, y_max)
