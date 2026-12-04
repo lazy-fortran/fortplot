@@ -1,18 +1,6 @@
 module fortplot_constants
-    !! Numerical and physical constants for the fortplot library
-    !!
-    !! This module provides centralized definitions for commonly used constants
-    !! throughout the fortplot codebase, ensuring consistency and maintainability.
-    !!
-    !! = Numerical Constants =
-    !! - EPSILON_COMPARE: Standard epsilon for floating-point comparisons
-    !! - EPSILON_GEOMETRY: Higher precision epsilon for geometric calculations
-    !!
-    !! = Usage Examples =
-    !!   use fortplot_constants, only: EPSILON_COMPARE
-    !!   if (abs(value1 - value2) < EPSILON_COMPARE) then
-    !!       ! Values are considered equal
-    !!   end if
+    !! Floating-point tolerances shared by the library: `EPSILON_COMPARE` for
+    !! value comparisons and `EPSILON_GEOMETRY` for geometry.
 
     use iso_fortran_env, only: wp => real64
     implicit none

@@ -26,13 +26,29 @@ fortarray = { git = "https://github.com/lazy-fortran/fortarray.git", rev = "c8f7
 # NOTE: To enable trampoline detection, compile manually with:
 # fpm build --profile debug --flag "-Wtrampolines -Werror=trampolines"
 
-[extra.ford]
+[extra.fdoc]
 project = "fortplot"
-summary = "Modern Fortran plotting library with multiple backends"
-src_dir = ["src", "example"]
-output_dir = "build/doc"
+summary = "Fortran plotting with PNG, PDF, SVG and text output"
+project_github = "https://github.com/lazy-fortran/fortplot"
+front_page_file = "README.md"
+src_dir = ["src"]
 page_dir = "doc"
-exclude = "**/fortplot_pdf_text.f90"
+output_dir = "build/doc"
+media_dir = "build/doc-media"
+exclude = ["fortplot_pdf_text.f90"]
+
+# fo doc runs these examples in build/doc-media before fdoc. display_demo
+# opens a viewer, and without ffmpeg the animations write one PNG per frame.
+[extra.fo.doc]
+examples = [
+    "first_plot", "basic_plots", "styling_demo", "legend_demo", "grid_demo",
+    "scale_examples", "disconnected_lines", "annotation_demo", "scatter_demo",
+    "errorbar_demo", "boxplot_demo", "bar_chart_demo", "pie_chart_demo",
+    "fill_between_demo", "contour_demo", "pcolormesh_demo", "streamplot_demo",
+    "quiver_demo", "polar_demo", "3d_plotting", "subplot_demo", "twin_axes_demo",
+    "datetime_axis_demo", "dpi_demo", "mathtext_demo", "unicode_demo",
+    "ascii_heatmap_demo",
+]
 
 # Tests are auto-discovered from test/ directory
 # Explicit entry for the support module compilation dummy program
@@ -47,22 +63,11 @@ name = "edge_cases_432"
 source-dir = "test/edge_cases"
 main = "test_simple_edge_cases.f90"
 
-# Documentation checks read these noncompiled inputs in private test views.
+# test_readme_first_plot compares the README example with its program.
 [[extra.fo.inputs]]
-path = "doc/index.md"
+path = "README.md"
 role = "test-fixture"
 
 [[extra.fo.inputs]]
-path = "doc/examples"
-kind = "directory"
-role = "test-fixture"
-
-[[extra.fo.inputs]]
-path = "doc/requirements-doc.txt"
-role = "test-fixture"
-
-# Documentation tests discover examples by scanning their source tree.
-[[extra.fo.inputs]]
-path = "example/fortran"
-kind = "directory"
+path = "example/fortran/first_plot/first_plot.f90"
 role = "test-fixture"
