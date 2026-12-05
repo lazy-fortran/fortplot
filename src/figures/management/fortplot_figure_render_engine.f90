@@ -26,6 +26,7 @@ module fortplot_figure_render_engine
         apply_aspect_ratio_if_needed, resolve_plot_colorbar_request
     use fortplot_raster, only: raster_context
     use fortplot_scales, only: apply_scale_transform
+    use fortplot_ytick_label_margin, only: reserve_ytick_label_left_space
     implicit none
 
     private
@@ -83,6 +84,7 @@ contains
 
         call apply_raster_config(state)
         call reserve_twiny_top_space(state)
+        call reserve_ytick_label_left_space(state)
         call compute_all_data_ranges(state, plots, plot_count)
         call reserve_raster_twinx_right_space(state)
         call reserve_ascii_twin_axis_space(state)
