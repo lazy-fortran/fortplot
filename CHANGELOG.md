@@ -11,6 +11,9 @@ and this project uses date-based versioning (`YYYY.MM.PATCH`).
   guide, API reference and an example gallery whose figures the build
   generates. FORD, its Python requirements and the Fortran page generator are
   removed.
+- PNG and PDF figures widen the left margin to fit long y tick labels set with
+  `set_yticks`, so categorical labels of horizontal bar charts are no longer
+  clipped at the left edge.
 
 ## 2026.11.0 (2026-11-14)
 
