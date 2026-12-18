@@ -44,7 +44,7 @@ if(FORTPLOT_BUILD_FORTARRAY_ADAPTER)
         endforeach()
         FetchContent_Declare(fortarray
             GIT_REPOSITORY https://github.com/lazy-fortran/fortarray.git
-            GIT_TAG b3ff8c6a845e324cfbe573125a972d47b198ff12
+            GIT_TAG 014d85bc94ebec8b8d7e8d266619794e91672135
             GIT_SHALLOW FALSE
         )
         FetchContent_MakeAvailable(fortarray)
