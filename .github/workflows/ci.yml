@@ -1,125 +1,14 @@
-# One fast check on GitHub-hosted runners. The merge gate is local, so this
-# job only builds and runs the cases the change affects, or
-# .github/ci/check where the repository has one. Pushes to main run it too,
-# because caches saved there are the ones pull requests and merge groups can
-# restore. Everything runs in the gcc:16 image (GNU Fortran 16 on Debian),
-# with the Debian packages that .github/ci/apt-packages lists, one per line.
+# One workflow for all repositories: github.com/lazy-fortran/fo, check.yml.
 name: ci
 on:
   pull_request:
-  merge_group:
   push:
     branches: [main]
+  schedule:
+    - cron: '5 1 * * *'
+  workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
-    # The job name is the check context the main ruleset requires.
-    runs-on: ubuntu-latest
-    container: gcc:16
-    timeout-minutes: 15
-    env:
-      FPM_VERSION: 0.13.0
-      GIT_TERMINAL_PROMPT: 0
-      MPLBACKEND: Agg
-      DEBIAN_FRONTEND: noninteractive
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - name: Base packages
-        run: |
-          apt-get update -qq
-          apt-get install -y -qq --no-install-recommends cmake ninja-build curl ca-certificates ccache jq python3 > /dev/null
-          # The image installs GCC under /usr/local; tests that run with a
-          # minimal PATH expect a distribution's /usr/bin.
-          for t in gcc g++ gfortran cpp gcc-ar gcc-nm gcc-ranlib gcov; do
-            ln -sf "/usr/local/bin/$t" "/usr/bin/$t"
-          done
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Repository packages
-        if: hashFiles('.github/ci/apt-packages') != ''
-        run: grep -v '^#' .github/ci/apt-packages | xargs apt-get install -y -qq --no-install-recommends > /dev/null
-      - name: Places
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          fo=$(git ls-remote https://github.com/lazy-fortran/fo.git refs/heads/main | cut -f1)
-          test -n "$fo"
-          # .github/ci/check keeps the dependencies it provisions in TMPDIR.
-          mkdir -p "$RUNNER_TEMP/tmp"
-          {
-            echo "FO_COMMIT=$fo"
-            echo "FO_TOOLS=$RUNNER_TOOL_CACHE/fo"
-            echo "FO_CACHE_DIR=$RUNNER_TEMP/fo-cache"
-            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
-            echo "TMPDIR=$RUNNER_TEMP/tmp"
-          } >> "$GITHUB_ENV"
-      - name: fo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.FO_TOOLS }}
-          key: fo-gcc16-${{ env.FO_COMMIT }}-fpm-${{ env.FPM_VERSION }}
-          # The build tree of an earlier fo makes fpm rebuild only what changed.
-          restore-keys: |
-            fo-gcc16-
-      - name: Build cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ env.FO_CACHE_DIR }}
-            ${{ env.CCACHE_DIR }}
-            build/dependencies
-          # Saved once per fo commit and build description, not per run,
-          # so that saving does not dominate the job.
-          key: build-${{ env.FO_COMMIT }}-${{ hashFiles('fpm.toml', 'CMakeLists.txt') }}
-          restore-keys: |
-            build-${{ env.FO_COMMIT }}-
-            build-
-      - name: Dependency cache
-        if: hashFiles('.github/ci/check') != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.TMPDIR }}/fort*
-          key: deps-${{ hashFiles('.github/ci/**', 'pyproject.toml') }}
-      - name: fo
-        run: |
-          # fo at main, built with fpm's release binary of the pinned
-          # checksum. A restored tree of an earlier commit is updated in
-          # place, so fpm recompiles only the sources that changed.
-          if [ "$(cat "$FO_TOOLS/commit" 2> /dev/null)" != "$FO_COMMIT" ]; then
-            fpm_sum=2e50a8649ac4136b9cf6b63c5d1b01adf26c02eedc18f32e16261c0ce655d46d
-            mkdir -p "$FO_TOOLS/bin"
-            if ! echo "$fpm_sum  $FO_TOOLS/bin/fpm" | sha256sum -c --status - 2> /dev/null; then
-              curl -fsSL -o "$FO_TOOLS/bin/fpm" \
-                "https://github.com/fortran-lang/fpm/releases/download/v$FPM_VERSION/fpm-$FPM_VERSION-linux-x86_64-gcc-12"
-              echo "$fpm_sum  $FO_TOOLS/bin/fpm" | sha256sum -c -
-              chmod +x "$FO_TOOLS/bin/fpm"
-            fi
-            src="$FO_TOOLS/src"
-            [ -d "$src/.git" ] || git init --quiet "$src"
-            git -C "$src" fetch --quiet --depth 1 https://github.com/lazy-fortran/fo.git "$FO_COMMIT"
-            git -C "$src" checkout --quiet --force FETCH_HEAD
-            (cd "$src" && "$FO_TOOLS/bin/fpm" install --profile release --prefix "$FO_TOOLS")
-            echo "$FO_COMMIT" > "$FO_TOOLS/commit"
-          fi
-          echo "$FO_TOOLS/bin" >> "$GITHUB_PATH"
-      - name: Check
-        run: |
-          # Tests of permission errors need a user that file modes bind, so
-          # they do not run as the container's root.
-          useradd -u 1001 -m ci 2> /dev/null || true
-          chown -R ci "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
-          git config --system --add safe.directory "$GITHUB_WORKSPACE"
-          # HEAD^ is the base the change lands on: the target branch of a
-          # pull request's merge commit, the group before it in the merge
-          # queue, the previous main on a push.
-          exec setpriv --reuid=ci --regid=ci --init-groups env HOME=/home/ci sh -euc '
-            [ -f .github/ci/check ] && exec ./.github/ci/check
-            fo build
-            exec fo test --since HEAD^'
+    uses: lazy-fortran/fo/.github/workflows/check.yml@main
