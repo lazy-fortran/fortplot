@@ -16,15 +16,8 @@ program test_huge_value_render
     use fortplot_test_output_helpers, only: ensure_test_output_dir
     use fortplot_test_raster_probe, only: rasterize_pdf, have_command
     use, intrinsic :: iso_fortran_env, only: wp => real64
-    use, intrinsic :: iso_c_binding, only: c_int
+    use fortstd_system, only: system_process_id
     implicit none
-
-    interface
-        function c_getpid() bind(C, name='getpid') result(pid)
-            import :: c_int
-            integer(c_int) :: pid
-        end function c_getpid
-    end interface
 
     integer, parameter :: n = 201
     real(wp) :: x(n), y(n)
@@ -75,7 +68,7 @@ contains
             print *, 'NOTE: no watchdog (kill/sleep unavailable)'
             return
         end if
-        write (pid, '(i0)') c_getpid()
+        write (pid, '(i0)') system_process_id()
         write (secs, '(i0)') seconds
         call execute_command_line('rm -f "'//sentinel//'"')
         call execute_command_line('( sleep '//trim(secs)//'; [ -f "'// &

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(fortplot VERSION 2025.06.25 LANGUAGES Fortran)
+project(fortplot VERSION 2025.06.25 LANGUAGES C Fortran)
 
 # Set build type
 if(NOT CMAKE_BUILD_TYPE)
@@ -28,8 +28,22 @@ option(FORTPLOT_BUILD_FORTARRAY_ADAPTER "Build fortplot::fortarray" ON)
 file(GLOB_RECURSE FORTRAN_SOURCES "src/*.f90")
 list(FILTER FORTRAN_SOURCES EXCLUDE REGEX "/fortplot_fortarray\\.f90$")
 
+include(FetchContent)
+find_package(fortstd CONFIG QUIET)
+if(NOT fortstd_FOUND)
+    # A default only: a FORTSTD_INSTALL set by the user is kept.
+    if(NOT DEFINED FORTSTD_INSTALL)
+        set(FORTSTD_INSTALL "${PROJECT_IS_TOP_LEVEL}")
+    endif()
+    FetchContent_Declare(fortstd
+        GIT_REPOSITORY https://github.com/lazy-fortran/fortstd.git
+        GIT_TAG 35f623b4f1caaced9ecd2faf5a3c797c62cc7762
+        GIT_SHALLOW FALSE
+    )
+    FetchContent_MakeAvailable(fortstd)
+endif()
+
 if(FORTPLOT_BUILD_FORTARRAY_ADAPTER)
-    include(FetchContent)
     find_package(fortarray CONFIG QUIET)
     if(NOT fortarray_FOUND)
         # Defaults only: fortarray options set by the user are kept.
@@ -161,6 +175,7 @@ endfunction()
 if(FORTPLOT_BUILD_FULL)
     add_library(fortplot ${FORTRAN_SOURCES})
     fortplot_apply_common_settings(fortplot fortplot)
+    target_link_libraries(fortplot PUBLIC fortstd::fortstd)
     add_library(fortplot::fortplot ALIAS fortplot)
 
     if(FORTPLOT_BUILD_FORTARRAY_ADAPTER)
@@ -178,6 +193,7 @@ if(FORTPLOT_BUILD_COMPONENTS)
     if(FORTPLOT_BUILD_CORE_COMPONENT)
         add_library(fortplot_core ${FORTPLOT_CORE_SOURCES})
         fortplot_apply_common_settings(fortplot_core core)
+        target_link_libraries(fortplot_core PUBLIC fortstd::fortstd)
         add_library(fortplot::core ALIAS fortplot_core)
     endif()
 

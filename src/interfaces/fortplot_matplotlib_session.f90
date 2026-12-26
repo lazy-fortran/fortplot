@@ -15,7 +15,7 @@ module fortplot_matplotlib_session
     use fortplot_global, only: fig => global_figure
     use fortplot_logging, only: log_error, log_warning, log_info
     use fortplot_system_runtime, only: delete_file_runtime
-    use fortplot_system_viewer, only: launch_system_viewer
+    use fortplot_system_viewer, only: get_temp_filename, launch_system_viewer
     use fortplot_png, only: png_context
     use fortplot_pdf, only: pdf_context
     use fortplot_ascii, only: ascii_context
@@ -431,7 +431,7 @@ contains
         character(len=512) :: temp_file
         logical :: is_blocking, success
         integer :: status
-        real :: start_time, current_time, random_val
+        real :: start_time, current_time
         logical, save :: no_gui_warning_shown = .false.
 
         is_blocking = .false.
@@ -446,11 +446,7 @@ contains
             return
         end if
 
-        call random_number(random_val)
-        call get_environment_variable("TMPDIR", temp_file, status=status)
-        if (status /= 0) temp_file = "/tmp"
-        write(temp_file, '(A,A,I0,A)') trim(temp_file), "/fortplot_", &
-            int(random_val * 1000000), ".png"
+        call get_temp_filename('.png', temp_file)
 
         call fig%savefig_with_status(trim(temp_file), status)
         if (status /= 0) then
