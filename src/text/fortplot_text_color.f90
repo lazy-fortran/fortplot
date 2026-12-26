@@ -17,7 +17,7 @@ module fortplot_text_color
     !! source stays pure ASCII.
 
     use, intrinsic :: iso_fortran_env, only: wp => real64
-    use, intrinsic :: iso_c_binding, only: c_int
+    use fortstd_system, only: system_is_terminal
     implicit none
 
     private
@@ -31,14 +31,6 @@ module fortplot_text_color
     character(len=1), parameter :: ESC = achar(27)
     !! Sentinel stored in the per-cell color buffer for cells with no plot color.
     integer, parameter :: COLOR_NONE = -1
-
-    interface
-        function c_isatty(fd) bind(c, name="isatty") result(r)
-            import :: c_int
-            integer(c_int), value :: fd
-            integer(c_int) :: r
-        end function c_isatty
-    end interface
 
 contains
 
@@ -110,7 +102,7 @@ contains
         if (.not. env_is_set('TERM')) return
 
         ! Require an interactive stdout.
-        if (c_isatty(1_c_int) == 0_c_int) return
+        if (.not. system_is_terminal(1)) return
 
         resolved = terminal_color_capability()
     end function resolve_auto_from_environment

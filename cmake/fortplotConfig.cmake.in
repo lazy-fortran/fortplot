@@ -1,7 +1,8 @@
 @PACKAGE_INIT@
 
+include(CMakeFindDependencyMacro)
+find_dependency(fortstd CONFIG)
 if(@FORTPLOT_BUILD_FORTARRAY_ADAPTER@)
-    include(CMakeFindDependencyMacro)
     find_dependency(fortarray CONFIG)
 endif()
 

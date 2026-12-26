@@ -20,6 +20,7 @@ implicit-external = false
 source-form = "free"
 
 [dependencies]
+fortstd = { git = "https://github.com/lazy-fortran/fortstd.git", rev = "35f623b4f1caaced9ecd2faf5a3c797c62cc7762" }
 fortarray = { git = "https://github.com/lazy-fortran/fortarray.git", rev = "014d85bc94ebec8b8d7e8d266619794e91672135" }
 
 # Security: Enable trampoline detection and error on trampolines

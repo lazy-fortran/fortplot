@@ -1,6 +1,8 @@
 module fortplot_pipe
     use fortplot_system_runtime, only: check_command_available_runtime, &
-                                       delete_file_runtime, is_windows
+                                       is_windows
+    use fortstd_status, only: status_t
+    use fortstd_system, only: folder_create_temporary, folder_remove_tree
     implicit none
     private
 
@@ -167,29 +169,13 @@ contains
     end subroutine write_binary_file
 
     subroutine create_private_frame_directory(ok)
-        !! Create a frame directory that no other encoder shares. A plain mkdir
-        !! fails on an existing directory, so concurrent processes or stale
-        !! frames from an interrupted run can never be mixed into this movie.
+        !! A new frame directory, so concurrent processes or stale frames from
+        !! an interrupted run can never be mixed into this movie.
         logical, intent(out) :: ok
-        character(len=:), allocatable :: base, command
-        integer :: count, rate, max_count, attempt, cmdstat, exitstat
+        type(status_t) :: status
 
-        call system_clock(count, rate, max_count)
-        base = temp_root() // path_sep() // 'fortplot_ffmpeg_' // trim(int_to_str(count))
-        ok = .false.
-        do attempt = 0, 15
-            frame_directory = base // '_' // trim(int_to_str(attempt))
-            if (is_windows()) then
-                command = 'mkdir "' // frame_directory // '" >NUL 2>NUL'
-            else
-                command = 'mkdir "' // frame_directory // '" >/dev/null 2>&1'
-            end if
-            call execute_command_line(command, wait=.true., exitstat=exitstat, cmdstat=cmdstat)
-            if (cmdstat == 0 .and. exitstat == 0) then
-                ok = .true.
-                return
-            end if
-        end do
+        call folder_create_temporary('fortplot_ffmpeg_', frame_directory, status)
+        ok = status%ok()
     end subroutine create_private_frame_directory
 
     function build_frame_filename(index_value) result(path)
@@ -202,22 +188,10 @@ contains
     end function build_frame_filename
 
     subroutine cleanup_frame_directory()
-        logical :: deleted
-        integer :: i, cmdstat, exitstat
-        character(len=:), allocatable :: command
+        type(status_t) :: status
 
         if (.not. allocated(frame_directory)) return
-
-        do i = 0, frame_index - 1
-            call delete_file_runtime(build_frame_filename(i), deleted)
-        end do
-
-        if (is_windows()) then
-            command = 'rmdir "' // trim(frame_directory) // '" >NUL 2>NUL'
-        else
-            command = 'rmdir "' // trim(frame_directory) // '" >/dev/null 2>&1'
-        end if
-        call execute_command_line(command, wait=.true., exitstat=exitstat, cmdstat=cmdstat)
+        call folder_remove_tree(frame_directory, status)
     end subroutine cleanup_frame_directory
 
     subroutine reset_pipe_state()
@@ -227,28 +201,6 @@ contains
         if (allocated(output_filename)) deallocate(output_filename)
         if (allocated(frame_directory)) deallocate(frame_directory)
     end subroutine reset_pipe_state
-
-    function temp_root() result(path)
-        character(len=:), allocatable :: path
-        character(len=512) :: env_value
-        integer :: status
-
-        if (is_windows()) then
-            call get_environment_variable('TEMP', env_value, status=status)
-            if (status == 0 .and. len_trim(env_value) > 0) then
-                path = trim(env_value)
-                return
-            end if
-            path = '.'
-        else
-            call get_environment_variable('TMPDIR', env_value, status=status)
-            if (status == 0 .and. len_trim(env_value) > 0) then
-                path = trim(env_value)
-            else
-                path = '/tmp'
-            end if
-        end if
-    end function temp_root
 
     function path_sep() result(sep)
         character(len=1) :: sep

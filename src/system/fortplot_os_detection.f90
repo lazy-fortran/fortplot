@@ -1,5 +1,6 @@
 module fortplot_os_detection
     !! Operating system detection and lightweight environment helpers.
+    use fortstd_system, only: system_name
     implicit none
     private
 
@@ -28,25 +29,8 @@ contains
         end select
     end function is_debug_enabled
 
-    function is_windows() result(windows)
-        logical :: windows
-        character(len=256) :: value
-        integer :: status
-
-        call get_environment_variable("OS", value, status=status)
-        if (status == 0 .and. index(value, "Windows") > 0) then
-            windows = .true.
-            return
-        end if
-
-        call get_environment_variable("ComSpec", value, status=status)
-        if (status == 0 .and. len_trim(value) > 0) then
-            windows = .true.
-            return
-        end if
-
-        call get_environment_variable("WINDIR", value, status=status)
-        windows = (status == 0 .and. len_trim(value) > 0)
+    logical function is_windows()
+        is_windows = system_name() == 'windows'
     end function is_windows
 
     subroutine lowercase_in_place(text)
