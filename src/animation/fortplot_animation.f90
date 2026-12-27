@@ -1,8 +1,7 @@
 ! Facade module for animation functionality - maintains backward compatibility
 module fortplot_animation
     use fortplot_animation_core, only: animation_t, animate_interface, animation_callback_t, &
-        save_animation_impl, FuncAnimation_core => FuncAnimation, &
-        DEFAULT_FRAME_INTERVAL_MS
+        save_animation_impl, FuncAnimation_core => FuncAnimation
     use fortplot_figure_core, only: figure_t
     use fortplot_animation_pipeline, only: save_animation_full
     implicit none

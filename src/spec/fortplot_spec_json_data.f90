@@ -5,10 +5,10 @@ module fortplot_spec_json_data
     !! JSON arrays with mixed numeric/string column types.
 
     use, intrinsic :: iso_fortran_env, only: wp => real64
-    use fortplot_spec_types, only: data_t, field_plot_t, layer_t, spec_t
+    use fortplot_spec_types, only: data_t, layer_t, spec_t
     use fortplot_spec_json_reader, only: skip_ws, expect_char, &
                                           read_string, read_real, &
-                                          read_int, read_bool, skip_value
+                                          skip_value
     use fortplot_spec_json_field_plot, only: parse_field_plot
     use fortplot_spec_json_arrays, only: parse_data_array, inspect_data_value
     use fortplot_spec_json_flatten, only: parse_transforms

@@ -10,9 +10,9 @@ module fortplot_spec_json_parse
 
     use fortplot_spec_types, only: spec_t
     use fortplot_spec_json_reader, only: skip_ws, expect_char, &
-                                          read_string, read_real, &
-                                          read_int, read_bool, &
-                                          read_literal, skip_value, &
+                                          read_string, &
+                                          read_int, &
+                                          skip_value, &
                                           read_stdin, read_file
     use fortplot_spec_config_parse, only: parse_config, &
                                            parse_padding, &

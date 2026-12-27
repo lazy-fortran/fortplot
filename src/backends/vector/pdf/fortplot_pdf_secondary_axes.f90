@@ -7,7 +7,7 @@ module fortplot_pdf_secondary_axes
                                  PDF_TICK_LABEL_SIZE, PDF_LABEL_SIZE, &
                                  PDF_Y_TICK_LABEL_PAD
     use fortplot_pdf_text, only: estimate_pdf_text_width
-    use fortplot_pdf_axes, only: setup_axes_data_ranges, generate_tick_data, &
+    use fortplot_pdf_axes, only: generate_tick_data, &
                                  render_mixed_text
     use fortplot_latex_parser, only: process_latex_in_text
     use fortplot_pdf_text_segments, only: process_text_segments
@@ -36,17 +36,12 @@ contains
         real(wp), allocatable :: x_positions(:), y_positions(:)
         character(len=50), allocatable :: x_labels(:), y_labels(:)
         integer :: num_x_ticks, num_y_ticks, i
-        real(wp) :: y_min_adj, y_max_adj
         real(wp) :: right_edge, label_x, label_y
         real(wp) :: y_label_w, max_y_w
         character(len=2048) :: tick_cmd
         real(wp), parameter :: Y_TICK_GAP = PDF_Y_TICK_LABEL_PAD
         real(wp), parameter :: YLABEL_PAD = 5.0_wp
         real(wp), parameter :: Y_TICK_BASELINE_NUDGE = 0.35_wp
-
-        call setup_axes_data_ranges(ctx, 0.0_wp, 1.0_wp, y_min, y_max, &
-                                    y_min_adj, y_max_adj, y_min_adj, y_max_adj, &
-                                    yscale=yscale)
 
         call generate_tick_data(ctx, 0.0_wp, 1.0_wp, y_min, y_max, &
                                 x_positions, y_positions, x_labels, y_labels, &
@@ -113,7 +108,6 @@ contains
         real(wp), allocatable :: x_positions(:), y_positions(:)
         character(len=50), allocatable :: x_labels(:), y_labels(:)
         integer :: num_x_ticks, num_y_ticks, i
-        real(wp) :: x_min_adj, x_max_adj
         real(wp) :: top_edge, label_x, label_y
         real(wp) :: width_pt, xlabel_x, xlabel_y
         character(len=2048) :: tick_cmd
@@ -121,10 +115,6 @@ contains
         integer :: processed_len
         real(wp), parameter :: X_TICK_GAP = PDF_Y_TICK_LABEL_PAD + 2.07_wp
         real(wp), parameter :: XLABEL_PAD = 15.0_wp
-
-        call setup_axes_data_ranges(ctx, x_min, x_max, 0.0_wp, 1.0_wp, &
-                                    x_min_adj, x_max_adj, x_min_adj, x_max_adj, &
-                                    xscale=xscale)
 
         call generate_tick_data(ctx, x_min, x_max, 0.0_wp, 1.0_wp, &
                                 x_positions, y_positions, x_labels, y_labels, &

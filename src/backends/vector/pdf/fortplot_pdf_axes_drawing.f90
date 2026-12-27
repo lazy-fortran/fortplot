@@ -7,9 +7,7 @@ module fortplot_pdf_axes_drawing
     use iso_fortran_env, only: wp => real64
     use fortplot_pdf_core, only: pdf_context_core, &
                                  PDF_TICK_SIZE, &
-                                 PDF_LABEL_SIZE, &
                                  PDF_TICK_LABEL_SIZE, &
-                                 PDF_TITLE_SIZE, &
                                  PDF_Y_TICK_LABEL_PAD
     use fortplot_pdf_text, only: estimate_pdf_text_width
     use fortplot_pdf_axes_text, only: render_mixed_text

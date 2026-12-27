@@ -7,7 +7,7 @@ program test_no_error_stop
     use fortplot_figure_core, only: figure_t
     use fortplot_plot_data, only: PLOT_TYPE_BAR, PLOT_TYPE_BOXPLOT, &
                                   PLOT_TYPE_ERRORBAR, PLOT_TYPE_HISTOGRAM, &
-                                  PLOT_TYPE_LINE, PLOT_TYPE_SCATTER
+                                  PLOT_TYPE_SCATTER
     use fortplot_system_runtime, only: create_directory_runtime
     implicit none
 

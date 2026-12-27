@@ -4,7 +4,7 @@ module fortplot_spec_config_parse
 
     use fortplot_spec_config_types, only: config_t, padding_t
     use fortplot_spec_json_reader, only: skip_ws, expect_char, &
-        read_string, read_real, read_int, read_bool, skip_value
+        read_string, read_int, skip_value
     use fortplot_spec_config_axes, only: parse_config_axis, &
         parse_config_view, parse_config_line, parse_config_point, &
         parse_config_bar

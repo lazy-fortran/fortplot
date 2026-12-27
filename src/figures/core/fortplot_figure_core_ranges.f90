@@ -63,19 +63,20 @@ contains
         type(figure_state_t), intent(inout) :: state
         real(wp) :: twinx_y_min, twinx_y_max
         real(wp) :: twinx_y_min_trans, twinx_y_max_trans
-        real(wp) :: x_dummy
+        real(wp) :: x_min, x_max, x_min_trans, x_max_trans
 
-        x_dummy = state%x_min
+        x_min = state%x_min
+        x_max = state%x_max
         twinx_y_min = state%twinx_y_min
         twinx_y_max = state%twinx_y_max
 
         call calculate_figure_data_ranges(plots, plot_count, &
                                           xlim_set=.true., &
                                           ylim_set=state%twinx_ylim_set, &
-                                          x_min=x_dummy, x_max=x_dummy, &
+                                          x_min=x_min, x_max=x_max, &
                                           y_min=twinx_y_min, y_max=twinx_y_max, &
-                                          x_min_transformed=x_dummy, &
-                                          x_max_transformed=x_dummy, &
+                                          x_min_transformed=x_min_trans, &
+                                          x_max_transformed=x_max_trans, &
                                           y_min_transformed=twinx_y_min_trans, &
                                           y_max_transformed=twinx_y_max_trans, &
                                           xscale=state%xscale, &
@@ -98,9 +99,10 @@ contains
         type(figure_state_t), intent(inout) :: state
         real(wp) :: twiny_x_min, twiny_x_max
         real(wp) :: twiny_x_min_trans, twiny_x_max_trans
-        real(wp) :: y_dummy
+        real(wp) :: y_min, y_max, y_min_trans, y_max_trans
 
-        y_dummy = state%y_min
+        y_min = state%y_min
+        y_max = state%y_max
         twiny_x_min = state%twiny_x_min
         twiny_x_max = state%twiny_x_max
 
@@ -108,11 +110,11 @@ contains
                                           xlim_set=state%twiny_xlim_set, &
                                           ylim_set=.true., &
                                           x_min=twiny_x_min, x_max=twiny_x_max, &
-                                          y_min=y_dummy, y_max=y_dummy, &
+                                          y_min=y_min, y_max=y_max, &
                                           x_min_transformed=twiny_x_min_trans, &
                                           x_max_transformed=twiny_x_max_trans, &
-                                          y_min_transformed=y_dummy, &
-                                          y_max_transformed=y_dummy, &
+                                          y_min_transformed=y_min_trans, &
+                                          y_max_transformed=y_max_trans, &
                                           xscale=state%twiny_xscale, &
                                           yscale=state%yscale, &
                                           symlog_threshold=state%symlog_threshold, &

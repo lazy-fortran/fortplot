@@ -7,10 +7,7 @@ module fortplot_figure_plot_management
     use, intrinsic :: iso_fortran_env, only: wp => real64
     use fortplot_plot_data, only: plot_data_t, &
                                   PLOT_TYPE_LINE, &
-                                  PLOT_TYPE_PCOLORMESH, &
                                   PLOT_TYPE_FILL, &
-                                  PLOT_TYPE_SURFACE, &
-                                  PLOT_TYPE_PIE, &
                                   PLOT_TYPE_BAR, &
                                   PLOT_TYPE_HISTOGRAM, &
                                   PLOT_TYPE_SCATTER

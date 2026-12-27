@@ -21,7 +21,7 @@ module fortplot_raster_labels
     use fortplot_raster_ticks, only: &
                                      Y_TICK_LABEL_RIGHT_PAD, &
                                      Y_TICK_LABEL_LEFT_PAD, X_TICK_LABEL_TOP_PAD, &
-                                     X_TICK_LABEL_PAD, resolve_tick_font_px
+                                     resolve_tick_font_px
     use, intrinsic :: iso_fortran_env, only: wp => real64
     implicit none
 

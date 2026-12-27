@@ -7,7 +7,6 @@ module fortplot_raster_ticks
     use fortplot_text_rendering, only: render_text_with_size, &
                                        calculate_text_width, &
                                        calculate_text_width_with_size, &
-                                       calculate_text_height, &
                                        calculate_text_height_with_size, &
                                        DEFAULT_FONT_SIZE
     use fortplot_text_helpers, only: prepare_text_for_raster

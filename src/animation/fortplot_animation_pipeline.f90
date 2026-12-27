@@ -2,9 +2,6 @@ module fortplot_animation_pipeline
     use iso_fortran_env, only: wp => real64
     use fortplot_animation_core, only: animation_t, &
                                        DEFAULT_ANIMATION_FPS, &
-                                       MIN_VALID_VIDEO_SIZE, &
-                                       MIN_EXPECTED_VIDEO_SIZE, &
-                                       MAX_FILENAME_LENGTH, &
                                        MAX_RETRY_ATTEMPTS, &
                                        BASE_RETRY_DELAY_MS
     use fortplot_constants, only: MILLISECONDS_PER_SECOND

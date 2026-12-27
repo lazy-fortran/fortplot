@@ -3,8 +3,8 @@ program test_suptitle
     !! Tests figure-level title above subplots
 
     use iso_fortran_env, only: wp => real64
-    use fortplot, only: figure_t, subplots, suptitle, plot, savefig, &
-                        subplot, xlabel, ylabel, title
+    use fortplot, only: figure_t, subplots, suptitle, plot, &
+                        subplot, title
     use fortplot_test_output_helpers, only: ensure_test_output_dir
     implicit none
 

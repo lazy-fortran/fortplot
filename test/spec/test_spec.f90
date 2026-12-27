@@ -5,11 +5,8 @@ program test_spec
     use fortplot, only: spec_t, &
                         mark_t, &
                         channel_t, &
-                        data_t, &
-                        data_column_t, &
                         scale_t, &
                         axis_t, &
-                        layer_t, &
                         vl_line, &
                         vl_point, &
                         vl_bar, &

@@ -300,7 +300,7 @@ contains
         call core_boxplot(self%plots, self%state, self%plot_count, data, &
                            position, width, &
                            label, show_outliers, horizontal, color, &
-                           self%state%max_plots)
+                           (self%state%max_plots))
         call self%relocate_last_plot_to_subplot()
     end subroutine boxplot
 

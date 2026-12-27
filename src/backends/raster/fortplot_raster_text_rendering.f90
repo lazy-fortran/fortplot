@@ -4,7 +4,7 @@ module fortplot_raster_text_rendering
     use fortplot_unicode, only: utf8_to_codepoint, utf8_char_length
     use fortplot_text_fonts, only: init_text_system, get_font_scale, &
                                    is_font_initialized, get_font_scale_for_size, &
-                                   get_font_metrics, glyph_bitmap, glyph_hmetrics
+                                   glyph_bitmap, glyph_hmetrics
     use fortplot_mathtext, only: parse_mathtext, mathtext_element_t, &
                                 ELEMENT_NORMAL, ELEMENT_SQRT, ELEMENT_FRACTION, &
                                 ELEMENT_SPACE, &
@@ -15,7 +15,6 @@ module fortplot_raster_text_rendering
     use fortplot_text_layout, only: has_mathtext, preprocess_math_text, &
                                     calculate_mathtext_width_internal, &
                                     calculate_text_width_with_size_internal, &
-                                    calculate_text_height_with_size_internal, &
                                     DEFAULT_FONT_SIZE
     use, intrinsic :: iso_fortran_env, only: wp => real64, int8
     implicit none

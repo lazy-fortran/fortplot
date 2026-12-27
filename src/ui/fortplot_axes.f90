@@ -12,7 +12,6 @@ module fortplot_axes
                                         format_log_mantissa_label, &
                                         format_log_plain_label
     use fortplot_axes_date, only: is_date_scale, format_date_tick_label, &
-                                  default_date_format, date_value_to_unix_seconds, &
                                   compute_date_ticks, pick_fixed_step_seconds
     implicit none
 
