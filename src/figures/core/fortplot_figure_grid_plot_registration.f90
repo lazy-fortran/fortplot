@@ -6,7 +6,6 @@ module fortplot_figure_grid_plot_registration
     use fortplot_plot_data, only: plot_data_t, PLOT_TYPE_CONTOUR, PLOT_TYPE_SURFACE, &
                                   PLOT_TYPE_PCOLORMESH
     use fortplot_logging, only: log_warning
-    use fortplot_errors, only: fortplot_error_t
     use fortplot_pcolormesh, only: coordinates_from_centers
     use fortplot_contour_level_calculation, only: compute_default_contour_levels
     implicit none
@@ -345,7 +344,6 @@ contains
         plots(plot_count)%show_colorbar = .false.
 
         block
-            type(fortplot_error_t) :: init_error
             integer :: data_nx, data_ny
             real(wp), allocatable :: x_edges(:), y_edges(:)
             real(wp), allocatable :: normalized_c(:, :)
@@ -369,17 +367,17 @@ contains
                 call coordinates_from_centers(x, x_edges)
                 call coordinates_from_centers(y, y_edges)
                 call plots(plot_count)%pcolormesh_data%initialize_regular_grid( &
-                    x_edges, y_edges, normalized_c, resolved_cmap, init_error)
+                    x_edges, y_edges, normalized_c, resolved_cmap)
             elseif (size(x) == data_ny .and. size(y) == data_nx) then
                 allocate (x_edges(data_ny + 1))
                 allocate (y_edges(data_nx + 1))
                 call coordinates_from_centers(x, x_edges)
                 call coordinates_from_centers(y, y_edges)
                 call plots(plot_count)%pcolormesh_data%initialize_regular_grid( &
-                    x_edges, y_edges, normalized_c, resolved_cmap, init_error)
+                    x_edges, y_edges, normalized_c, resolved_cmap)
             else
                 call plots(plot_count)%pcolormesh_data%initialize_regular_grid( &
-                    x, y, normalized_c, resolved_cmap, init_error)
+                    x, y, normalized_c, resolved_cmap)
             end if
         end block
 
