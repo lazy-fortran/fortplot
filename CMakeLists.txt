@@ -37,7 +37,7 @@ if(NOT fortstd_FOUND)
     endif()
     FetchContent_Declare(fortstd
         GIT_REPOSITORY https://github.com/lazy-fortran/fortstd.git
-        GIT_TAG c4829d79e9b9f65df6867e6523cea6a695510e49
+        GIT_TAG 24708b47ec0039780f0124eebf9f0264a169d130
         GIT_SHALLOW FALSE
     )
     FetchContent_MakeAvailable(fortstd)
