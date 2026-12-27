@@ -10,6 +10,7 @@ module fortplot_matplotlib_mesh_wrappers
     use fortplot_logging, only: log_error, log_warning
     use fortplot_matplotlib_color_utils, only: resolve_color_string_or_rgb
     use fortplot_matplotlib_session, only: ensure_fig_init
+    implicit none
 
 contains
 
