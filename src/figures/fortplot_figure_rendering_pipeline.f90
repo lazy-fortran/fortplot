@@ -8,17 +8,6 @@ module fortplot_figure_rendering_pipeline
     use fortplot_context
     use fortplot_figure_data_ranges, only: calculate_figure_data_ranges
     use fortplot_plot_data, only: plot_data_t, &
-                                  PLOT_TYPE_CONTOUR, &
-                                  PLOT_TYPE_PCOLORMESH, &
-                                  PLOT_TYPE_SCATTER, &
-                                  PLOT_TYPE_FILL, &
-                                  PLOT_TYPE_BOXPLOT, &
-                                  PLOT_TYPE_ERRORBAR, &
-                                  PLOT_TYPE_SURFACE, &
-                                  PLOT_TYPE_PIE, &
-                                  PLOT_TYPE_BAR, &
-                                  PLOT_TYPE_REFLINE, &
-                                  PLOT_TYPE_QUIVER, &
                                   PLOT_TYPE_POLAR, &
                                   AXIS_PRIMARY, &
                                   AXIS_TWINX, &

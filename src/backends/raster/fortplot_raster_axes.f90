@@ -8,11 +8,7 @@ module fortplot_raster_axes
     use fortplot_raster_ticks_secondary
     use fortplot_raster_axes_secondary
   use fortplot_raster_labels, only: raster_render_ylabel, &
-                                        render_title_centered, compute_title_position, &
-                                        compute_ylabel_x_pos_impl => &
-                                        compute_ylabel_x_pos, &
-                                        y_tick_label_right_edge_at_axis_impl => &
-                                        y_tick_label_right_edge_at_axis
+                                        compute_title_position
     use fortplot_raster_axes_custom, only: raster_draw_x_axis_tick_labels_only_custom, &
                                             raster_draw_y_axis_tick_labels_only_custom, &
                                             raster_draw_axis_labels_wrapper, &

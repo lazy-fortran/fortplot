@@ -7,27 +7,17 @@ module fortplot_pdf_axes
     !! - fortplot_pdf_axes_text: title/label text rendering with mathtext
 
     use iso_fortran_env, only: wp => real64
-    use fortplot_pdf_core, only: pdf_context_core, &
-                                 PDF_TICK_SIZE, &
-                                 PDF_LABEL_SIZE, &
-                                 PDF_TICK_LABEL_SIZE, &
-                                 PDF_TITLE_SIZE
+    use fortplot_pdf_core, only: pdf_context_core
     ! Sub-modules
     use fortplot_pdf_axes_tick_data, only: initialize_tick_arrays, &
                                            generate_x_axis_ticks, &
-                                           generate_y_axis_ticks, &
-                                           apply_custom_axis_ticks, &
-                                           generate_axis_ticks_internal, &
-                                           subsample_ticks, &
-                                           fill_tick_positions_and_labels, &
-                                           handle_zero_range_ticks
+                                           generate_y_axis_ticks
     use fortplot_pdf_axes_drawing, only: draw_pdf_frame_with_area, &
                                          draw_pdf_tick_marks_with_area, &
                                          draw_pdf_tick_labels_with_area, &
                                          draw_pdf_minor_tick_marks
     use fortplot_pdf_axes_text, only: draw_pdf_title_and_labels, &
-                                      render_mixed_text, &
-                                      render_rotated_mixed_text
+                                      render_mixed_text
     implicit none
     private
 

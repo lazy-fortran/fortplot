@@ -11,8 +11,7 @@ module fortplot_figure_core_io
 
     use fortplot_utils, only: get_backend_from_filename
     use fortplot_figure_initialization, only: figure_state_t
-    use fortplot_figure_configuration, only: setup_figure_backend, &
-        set_figure_labels, set_figure_scales
+    use fortplot_figure_configuration, only: setup_figure_backend
     use fortplot_errors, only: SUCCESS, ERROR_FILE_IO
     use fortplot_logging, only: log_error
     use fortplot_png, only: png_context

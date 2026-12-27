@@ -10,7 +10,6 @@ module fortplot_raster_markers
 
     use, intrinsic :: iso_fortran_env, only: wp => real64
     use fortplot_raster_primitives, only: blend_pixel, draw_line_distance_aa, &
-                                          draw_filled_quad_raster, &
                                           draw_filled_quad_raster_alpha
     implicit none
 

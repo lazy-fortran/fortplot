@@ -6,8 +6,7 @@ module fortplot_pdf_text_render
                                  PDF_LABEL_SIZE, PDF_TITLE_SIZE
     use fortplot_pdf_text_escape, only: escape_pdf_string
     use fortplot_pdf_text_segments, only: process_text_segments, &
-                                          process_rotated_text_segments, &
-                                          render_mixed_font_at_position
+                                          process_rotated_text_segments
     implicit none
     private
 

@@ -18,7 +18,7 @@ program subplot_demo
 
     use iso_fortran_env, only: wp => real64
     use fortplot, only: figure, plot, xlabel, ylabel, title, suptitle, savefig, &
-                        show, subplot
+                        subplot
     implicit none
 
     ! Named constants for data generation

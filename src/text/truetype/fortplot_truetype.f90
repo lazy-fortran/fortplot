@@ -6,7 +6,7 @@ module fortplot_truetype
     use fortplot_tt_tables, only: tt_get_font_offset_for_index, tt_init_font_tables
     use fortplot_tt_cmap, only: tt_find_glyph_index
     use fortplot_tt_metrics, only: tt_scale_for_pixel_height, &
-        tt_get_font_vmetrics, tt_get_glyph_hmetrics, tt_get_glyf_offset, &
+        tt_get_font_vmetrics, tt_get_glyph_hmetrics, &
         tt_get_glyph_bitmap_box
     use fortplot_tt_outlines, only: tt_vertex_t, tt_get_glyph_shape
     use fortplot_tt_curves, only: tt_point_t, tt_flatten_curves

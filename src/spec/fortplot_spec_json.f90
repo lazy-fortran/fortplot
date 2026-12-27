@@ -5,8 +5,8 @@ module fortplot_spec_json
 
     use, intrinsic :: iso_fortran_env, only: wp => real64
     use fortplot_spec_types, only: spec_t, mark_t, encoding_t, &
-                                   channel_t, data_t, data_column_t, scale_t, axis_t, &
-                                   field_plot_t, layer_t, data_array_t
+                                   channel_t, data_t, scale_t, axis_t, &
+                                   layer_t, data_array_t
     use fortplot_spec_json_arrays, only: array_row
     use fortplot_spec_config_json, only: serialize_config, &
                                           serialize_padding

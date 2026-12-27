@@ -112,8 +112,7 @@ contains
 
     module subroutine add_polar(self, theta, r, label, fmt, linestyle, marker, color)
         !! Add polar plot data with true polar projection support
-        use fortplot_plot_data, only: plot_data_t, PLOT_TYPE_POLAR
-        use fortplot_figure_plot_management, only: next_plot_color
+        use fortplot_plot_data, only: PLOT_TYPE_POLAR
         class(figure_t), intent(inout) :: self
         real(wp), contiguous, intent(in) :: theta(:), r(:)
         character(len=*), intent(in), optional :: label, fmt

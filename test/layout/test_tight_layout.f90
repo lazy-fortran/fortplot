@@ -1,7 +1,7 @@
 program test_tight_layout
     use iso_fortran_env, only: wp => real64
     use fortplot, only: figure_t
-    use fortplot_matplotlib, only: figure, subplots, subplot, plot, title, xlabel, &
+    use fortplot_matplotlib, only: figure, subplots, plot, title, xlabel, &
                                    ylabel, suptitle, tight_layout, savefig
     use fortplot_system_runtime, only: create_directory_runtime
     implicit none

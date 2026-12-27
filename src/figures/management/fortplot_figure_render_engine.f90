@@ -6,7 +6,7 @@ module fortplot_figure_render_engine
 
     use, intrinsic :: iso_fortran_env, only: wp => real64
     use fortplot_plot_data, only: plot_data_t, subplot_data_t, AXIS_PRIMARY, &
-                                   AXIS_TWINX, AXIS_TWINY, PLOT_TYPE_PIE
+                                   AXIS_TWINX, AXIS_TWINY
     use fortplot_figure_initialization, only: figure_state_t
     use fortplot_figure_rendering_pipeline, only: calculate_figure_data_ranges
     use fortplot_figure_data_ranges, only: determine_sticky_edges
@@ -296,6 +296,8 @@ contains
         type(plot_data_t), intent(inout) :: plots(:)
         integer, intent(in) :: plot_count
         real(wp) :: x_min_dummy, x_max_dummy, y_min_dummy, y_max_dummy
+        real(wp) :: x_min_trans_dummy, x_max_trans_dummy
+        real(wp) :: y_min_trans_dummy, y_max_trans_dummy
         real(wp) :: twinx_y_min, twinx_y_max
         real(wp) :: twinx_y_min_trans, twinx_y_max_trans
         real(wp) :: twiny_x_min, twiny_x_max
@@ -328,8 +330,8 @@ contains
                                               ylim_set=state%twinx_ylim_set, &
                                               x_min=x_min_dummy, x_max=x_max_dummy, &
                                               y_min=twinx_y_min, y_max=twinx_y_max, &
-                                              x_min_transformed=x_min_dummy, &
-                                              x_max_transformed=x_max_dummy, &
+                                              x_min_transformed=x_min_trans_dummy, &
+                                              x_max_transformed=x_max_trans_dummy, &
                                               y_min_transformed=twinx_y_min_trans, &
                                               y_max_transformed=twinx_y_max_trans, &
                                               xscale=state%xscale, &
@@ -356,8 +358,8 @@ contains
                                               y_min=y_min_dummy, y_max=y_max_dummy, &
                                               x_min_transformed=twiny_x_min_trans, &
                                               x_max_transformed=twiny_x_max_trans, &
-                                              y_min_transformed=y_min_dummy, &
-                                              y_max_transformed=y_max_dummy, &
+                                              y_min_transformed=y_min_trans_dummy, &
+                                              y_max_transformed=y_max_trans_dummy, &
                                               xscale=state%twiny_xscale, &
                                               yscale=state%yscale, &
                                               symlog_threshold=state%symlog_threshold, &

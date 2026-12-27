@@ -8,7 +8,7 @@ module fortplot_polar_rendering
     use fortplot_context
     use fortplot_ascii, only: ascii_context
     use fortplot_polar, only: polar_to_cartesian, compute_angular_ticks, &
-                              compute_radial_ticks, PI, TWO_PI, RAD_TO_DEG
+                              PI, TWO_PI
     use fortplot_tick_calculation, only: calculate_tick_labels
     implicit none
 

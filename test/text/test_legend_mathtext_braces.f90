@@ -9,7 +9,7 @@ program test_legend_mathtext_braces
     use fortplot_text_layout, only: has_mathtext, preprocess_math_text
     use fortplot_latex_parser, only: process_latex_in_text
     use fortplot_mathtext, only: parse_mathtext, mathtext_element_t, &
-                                 ELEMENT_NORMAL, ELEMENT_SUPERSCRIPT, &
+                                 ELEMENT_SUPERSCRIPT, &
                                  ELEMENT_SUBSCRIPT
     implicit none
 

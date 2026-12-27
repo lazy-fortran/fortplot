@@ -36,8 +36,6 @@ module fortplot_figure_plot_dispatch
     use fortplot_3d_data_rendering, only: render_3d_line_plot, render_3d_markers
     use fortplot_figure_plot_renderers, only: render_refline_plot, &
         render_quiver_plot, &
-        render_streamplot_arrows, &
-        render_polar_axes, &
         render_polar_plot_internal
     use fortplot_ascii, only: ascii_context
     use fortplot_ascii_drawing, only: fill_ascii_contour

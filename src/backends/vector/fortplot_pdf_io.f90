@@ -11,8 +11,7 @@ module fortplot_pdf_io
         write_helvetica_font_object, write_symbol_font_object, &
         write_helvetica_font_descriptor_object, &
         write_helvetica_font_file_object, load_helvetica_font_file
-    use fortplot_pdf_stream, only: stream_pos0, write_pdf_line, &
-                                   write_string_to_unit, write_binary_to_unit
+    use fortplot_pdf_stream, only: stream_pos0, write_pdf_line
     use fortplot_logging, only: log_error
     implicit none
     private

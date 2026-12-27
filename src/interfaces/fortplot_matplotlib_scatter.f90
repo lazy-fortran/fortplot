@@ -21,8 +21,7 @@ module fortplot_matplotlib_scatter
 
     use, intrinsic :: iso_fortran_env, only: wp => real64
     use fortplot_logging, only: log_error
-    use fortplot_matplotlib_color_utils, only: resolve_color_string_or_rgb, &
-                                               resolve_sequence_to_rgb
+    use fortplot_matplotlib_color_utils, only: resolve_color_string_or_rgb
     use fortplot_matplotlib_scatter_dispatch, only: scatter_2d_dispatch, &
                                                     scatter_3d_dispatch, &
                                                     scatter_3d_string_dispatch

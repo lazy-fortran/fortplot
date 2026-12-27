@@ -5,7 +5,7 @@ module fortplot_spec_frontend_adapters
     use, intrinsic :: iso_fortran_env, only: wp => real64
     use fortplot_figure_core, only: figure_t
     use fortplot_spec_types, only: spec_t, layer_t, mark_t, &
-        encoding_t, channel_t, data_t, data_column_t, &
+        channel_t, data_t, &
         field_plot_t
     use fortplot_spec_config_defaults, only: mpl_default_config
     use fortplot_plot_data, only: plot_data_t, &
