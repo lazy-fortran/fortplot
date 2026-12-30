@@ -59,7 +59,7 @@ cmake_project_template/
    program your_analysis
        use fortplot
        implicit none
-       
+
        ! Your plotting code here
        call figure()
        ! ... create your plots ...
@@ -95,8 +95,8 @@ target_include_directories(your_program PRIVATE src)
 ```cmake
 # Add other libraries
 find_package(BLAS REQUIRED)
-target_link_libraries(your_program 
-    PRIVATE 
+target_link_libraries(your_program
+    PRIVATE
     fortplot::fortplot
     ${BLAS_LIBRARIES}
 )
@@ -208,7 +208,7 @@ gdb ./build/bin/fortplot_demo
 
 1. **Explore the documentation**: `/doc/user_compilation_guide.md`
 2. **Study more examples**: `/example/fortran/*/`
-3. **Read the API documentation**: `make doc` in the main project
+3. **Read the API documentation**: `fo doc` in the main project
 4. **Join the community**: Contribute to the fortplot project
 
 Happy plotting with CMake!

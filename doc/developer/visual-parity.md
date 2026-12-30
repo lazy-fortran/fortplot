@@ -31,14 +31,14 @@ Matplotlib are needed only for these checks, not by the library.
 
 ```sh
 python3 -m pip install -r scripts/requirements-visual.txt
-make build
-make test-ci
-make verify-artifacts
-make verify-matplotlib-primitives
-make verify-matplotlib-parity
+fpm build
+fo test
+bash scripts/verify_artifacts.sh
+sh scripts/verify_matplotlib.sh primitives
+sh scripts/verify_matplotlib.sh parity
 ```
 
-`verify-matplotlib-primitives` is required in Linux CI. It checks, in PNG and
+`primitives` checks, in PNG and
 PDF:
 
 - every supported marker in two sizes, and zero-area markers
@@ -57,7 +57,7 @@ PDF output is rasterised at 300 DPI for marker measurements and PNG output is
 measured at the default 100 DPI. Measurements stay in physical units, and
 pages are never resized to hide size errors.
 
-`verify-matplotlib-parity` renders 13 paired figures with Matplotlib defaults:
+`parity` renders 13 paired figures with Matplotlib defaults:
 lines, scatter, bars, histograms, error bars, log axes, markers and dashes,
 grids, filled bands, subplots, sub- and superscripts, fractions and radicals.
 It checks each coloured component, the axes geometry, the position of each

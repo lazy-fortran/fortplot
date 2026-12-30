@@ -105,7 +105,7 @@ run_functionality_tests() {
 
     # Run essential CI tests
     log "Running essential CI test suite..."
-    if make test-ci > "$EVIDENCE_DIR/ci_tests.log" 2>&1; then
+    if fo test > "$EVIDENCE_DIR/ci_tests.log" 2>&1; then
         log "PASS: Essential CI tests passed"
         test_passed=$((test_passed + 1))
     else
@@ -116,7 +116,7 @@ run_functionality_tests() {
 
     # Run example verification
     log "Verifying example functionality..."
-    if make example ARGS="basic_plots" > "$EVIDENCE_DIR/example_test.log" 2>&1; then
+    if fpm run --example basic_plots > "$EVIDENCE_DIR/example_test.log" 2>&1; then
         log "PASS: Example functionality verified"
         test_passed=$((test_passed + 1))
     else

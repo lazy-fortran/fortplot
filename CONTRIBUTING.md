@@ -11,11 +11,12 @@ interfaces used by downstream projects.
 ## Build and test
 
 ```sh
-make build
-make test-ci
+fpm build
+fo test
+sh scripts/check_sources.sh
 ```
 
-`make test` runs the full fpm suite. Use `fpm test --target <name>` for an
+CI runs `fo test` with [fo](https://github.com/lazy-fortran/fo). `fpm test --target <name>` runs an
 individual regression. Put fixtures and regression tests beside the existing
 tests in `test/`; write artifacts through `fortplot_test_helpers` under
 `build/test/output/`. Do not skip or weaken an existing check.
@@ -23,7 +24,7 @@ tests in `test/`; write artifacts through `fortplot_test_helpers` under
 Changes to plots, labels, ticks or backends also require:
 
 ```sh
-make verify-artifacts
+bash scripts/verify_artifacts.sh
 ```
 
 Inspect the rendered output and include enough evidence in the pull request

@@ -4,7 +4,7 @@
 - Fixes: #<issue>
 
 ## Evidence (Verification-First)
-- Local tests: attach/paste `make test-ci` summary and timestamps
+- Local tests: attach/paste `fo test` summary and timestamps
 - Coverage: attach `coverage.txt` or `gcovr` summary (with versions)
 - CI run URL(s): paste full Actions URLs for all required checks
 
@@ -18,4 +18,3 @@
 - [ ] PR links issue and includes evidence
 - [ ] No skipped/disabled tests; scope is minimal and focused
 - [ ] CI green and reproducible locally
-

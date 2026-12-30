@@ -9,11 +9,10 @@ Rules for changes and pull requests are in
 ## Build and test
 
 ```bash
-make build      # fpm build
-make test       # full fpm test suite
-make test-ci    # the suite run in CI
-make example    # run every example, output in output/example/fortran/
+fpm build
+fo test                         # the suite run in CI
 fpm test --target <name>
+bash scripts/run_examples.sh    # every example, output in output/example/fortran/
 ```
 
 CMake builds the same library for downstream projects:
