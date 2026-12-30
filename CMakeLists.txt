@@ -37,7 +37,7 @@ if(NOT fortstd_FOUND)
     endif()
     FetchContent_Declare(fortstd
         GIT_REPOSITORY https://github.com/lazy-fortran/fortstd.git
-        GIT_TAG 24708b47ec0039780f0124eebf9f0264a169d130
+        GIT_TAG 6c433d9685202db19f4b3ed5929fa8a38aa0181d
         GIT_SHALLOW FALSE
     )
     FetchContent_MakeAvailable(fortstd)
@@ -58,7 +58,7 @@ if(FORTPLOT_BUILD_FORTARRAY_ADAPTER)
         endforeach()
         FetchContent_Declare(fortarray
             GIT_REPOSITORY https://github.com/lazy-fortran/fortarray.git
-            GIT_TAG d2694a0367fe93017e5c351c17c5f56ff08efcd5
+            GIT_TAG f90017d07abb4941a08a4b15dfbac5698ead559c
             GIT_SHALLOW FALSE
         )
         FetchContent_MakeAvailable(fortarray)
