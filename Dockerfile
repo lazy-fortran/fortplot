@@ -3,8 +3,8 @@
 #
 # Usage:
 #   docker build -t fortplot .
-#   docker run --rm -v $(pwd):/workspace fortplot make build
-#   docker run --rm -v $(pwd):/workspace fortplot make test
+#   docker run --rm -v $(pwd):/workspace fortplot fpm build
+#   docker run --rm -v $(pwd):/workspace fortplot fpm test
 #
 # Publish:
 #   docker buildx build --push -t ghcr.io/fortplot/fortplot:latest -t ghcr.io/fortplot/fortplot:2025.06.25 --platform linux/amd64,linux/arm64 .
@@ -19,7 +19,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     cmake \
     ninja-build \
-    make \
     zlib1g-dev \
     ffmpeg \
     imagemagick \

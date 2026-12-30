@@ -16,10 +16,10 @@ The version in `fpm.toml` (`version`) and in `CMakeLists.txt`
 2. Set the new version in `fpm.toml` and `CMakeLists.txt`.
 3. Run the checks:
    ```sh
-   make build
-   make test
-   make verify-artifacts
-   make example
+   fpm build
+   fo test
+   bash scripts/verify_artifacts.sh
+   bash scripts/run_examples.sh
    fo doc
    ```
 4. Enable the repository on Zenodo if the release is to be archived there.

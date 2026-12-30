@@ -6,7 +6,7 @@ Each directory holds one example program. Run one with
 fpm run --example basic_plots
 ```
 
-or all of them with `make example`. Output goes to
+or all of them with `bash scripts/run_examples.sh`. Output goes to
 `output/example/fortran/<directory>/`.
 
 The [example gallery](https://lazy-fortran.github.io/fortplot/page/user/examples/index.html)

@@ -6,7 +6,7 @@ program display_demo
     !!   - show(): Intelligent display - uses viewer if GUI available, else ASCII
     !!
     !! Usage:
-    !!   make example ARGS="display_demo"
+    !!   fpm run --example display_demo
 
     use fortplot
     use iso_fortran_env, only: wp => real64
