@@ -62,18 +62,19 @@ contains
         end if
     end subroutine savefig_with_status
 
-    module subroutine svg_text(self, text)
+    module subroutine svg_text(self, text, room)
         class(figure_t), intent(inout) :: self
         character(len=:), allocatable, intent(out) :: text
+        integer, intent(in), optional :: room(4)
 
         if (allocated(self%subplots_array) .and. &
             self%subplot_rows > 0 .and. self%subplot_cols > 0) then
             call svg_text_figure(self%state, self%plots, self%plot_count, text, &
                 self%annotations, self%annotation_count, self%subplots_array, &
-                self%subplot_rows, self%subplot_cols)
+                self%subplot_rows, self%subplot_cols, room=room)
         else
             call svg_text_figure(self%state, self%plots, self%plot_count, text, &
-                self%annotations, self%annotation_count)
+                self%annotations, self%annotation_count, room=room)
         end if
     end subroutine svg_text
 

@@ -39,6 +39,16 @@ program test_svg_page
     call figure%svg_text(text)
     call need(count_of('stroke="rgb(176.0,176.0,176.0)"') == count_of('font-size="10"'), 'a grid line for each own tick')
 
+    ! own room around the axes, unless it leaves nothing for them
+    call figure%svg_text(text, room=[50, 7, 9, 21])
+    call numbers_of('data-area', area)
+    call need(all(abs(area - [50, 9, 583, 210]) < 0.002_wp), 'the room that was asked for')
+    call points_of_line(first, last)
+    call need(all(abs(last - place(x(n), y(n))) < 0.002_wp), 'the line within its room')
+    call figure%svg_text(text, room=[600, 40, 0, 0])
+    call numbers_of('data-area', area)
+    call need(all(area(3:4) > 100), 'the usual room when nothing would be left')
+
     ! a second line begins an element of its own, also where the first one ends
     call figure%initialize(640, 240)
     call figure%add_plot(x(1:300), y(1:300), color=[1.0_wp, 0.0_wp, 0.0_wp])

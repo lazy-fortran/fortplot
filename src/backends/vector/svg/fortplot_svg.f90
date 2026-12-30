@@ -47,6 +47,7 @@ module fortplot_svg
         procedure :: text => draw_svg_text
         procedure :: save => write_svg_file
         procedure :: page_text => svg_text_for_page
+        procedure :: set_room => svg_set_room
         procedure :: set_line_width => set_svg_line_width
         procedure :: set_line_style => set_svg_line_style
         procedure :: draw_marker => draw_svg_marker
@@ -316,6 +317,21 @@ contains
         call svg_write_file_impl(filename, this%content_stream, &
             this%width, this%height, ios)
     end subroutine write_svg_file
+
+    subroutine svg_set_room(this, room)
+        !! Pixels left of, right of, above and below the axes. The usual ones
+        !! stay when these leave nothing for the axes.
+        class(svg_context), intent(inout) :: this
+        integer, intent(in) :: room(4)
+
+        if (minval(room) < 0) return
+        if (room(1) + room(2) >= this%width .or. room(3) + room(4) >= this%height) return
+        this%margins%left = real(room(1), wp)/real(this%width, wp)
+        this%margins%right = 1.0_wp - real(room(2), wp)/real(this%width, wp)
+        this%margins%top = 1.0_wp - real(room(3), wp)/real(this%height, wp)
+        this%margins%bottom = real(room(4), wp)/real(this%height, wp)
+        call calculate_plot_area(this%width, this%height, this%margins, this%plot_area)
+    end subroutine svg_set_room
 
     subroutine svg_text_for_page(this, text)
         !! See `svg_page_text`.

@@ -20,6 +20,8 @@ resolution of raster output.
 page. It has no background and takes the text colour of the page, so it fits a
 light and a dark one. `data-area` (left, top, width, height) and `data-view`
 (x from and to, y from and to) let a script find the data below the pointer.
+`room=[left, right, above, below]` sets the pixels around the axes of a figure
+without subplots, for charts on small screens.
 
 ## Text output
 

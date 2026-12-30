@@ -8,7 +8,7 @@ and this project uses date-based versioning (`YYYY.MM.PATCH`).
 ## [Unreleased]
 
 - `fig%svg_text(text)` gives a figure as an `<svg>` element for a web page, in
-  the colours of the page.
+  the colours of the page. `room` sets the pixels around the axes.
 - SVG figures draw a line as one element, so dash patterns run along the whole
   line and files are smaller, and labels with `<`, `>` or `&` are escaped.
 - Documentation site built with fdoc through `fo doc`: user guide, developer
