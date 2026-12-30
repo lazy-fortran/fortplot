@@ -160,7 +160,7 @@ contains
 
     subroutine svg_text_figure(state, plots, plot_count, text, annotations, &
                                annotation_count, subplots_array, subplot_rows, &
-                               subplot_cols)
+                               subplot_cols, room)
         !! The figure as an `<svg>` element for a web page, without a file.
         use fortplot_annotations, only: text_annotation_t
         type(figure_state_t), intent(inout) :: state
@@ -171,8 +171,13 @@ contains
         integer, intent(in), optional :: annotation_count
         type(subplot_data_t), intent(in), optional :: subplots_array(:, :)
         integer, intent(in), optional :: subplot_rows, subplot_cols
+        integer, intent(in), optional :: room(4)
 
         call setup_figure_backend(state, 'svg')
+        select type (backend => state%backend)
+        type is (svg_context)
+            if (present(room)) call backend%set_room(room)
+        end select
         call render_figure_impl(state, plots, plot_count, annotations, &
                                 annotation_count, subplots_array, subplot_rows, &
                                 subplot_cols)

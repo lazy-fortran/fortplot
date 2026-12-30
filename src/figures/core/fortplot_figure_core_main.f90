@@ -371,11 +371,14 @@ module fortplot_figure_core
             logical, intent(in), optional :: blocking
         end subroutine savefig_with_status
 
-        module subroutine svg_text(self, text)
+        module subroutine svg_text(self, text, room)
             !! The figure as an `<svg>` element for a web page: without a
-            !! background, in the text colour of the page.
+            !! background, in the text colour of the page. `room` is the space
+            !! left of, right of, above and below the axes in pixels, for a
+            !! figure without subplots.
             class(figure_t), intent(inout) :: self
             character(len=:), allocatable, intent(out) :: text
+            integer, intent(in), optional :: room(4)
         end subroutine svg_text
 
         module subroutine show(self, blocking)
