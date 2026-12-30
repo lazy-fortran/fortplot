@@ -8,9 +8,19 @@ module fortplot_svg_draw
    implicit none
 
    private
-   public :: svg_draw_line_impl, svg_draw_arrow_impl, svg_draw_arrowhead_impl, &
+   public :: svg_path_t, svg_page_text, svg_draw_line_impl, svg_draw_arrow_impl, svg_draw_arrowhead_impl, &
              svg_fill_quad_impl, &
              svg_fill_heatmap_impl, svg_write_file_impl, svg_add_to_stream
+
+   type :: svg_path_t
+      !! The line at the end of the stream, which the next segment continues
+      !! if it starts there with the same look. A dash pattern then runs along
+      !! the whole line, and a long line needs a fraction of the bytes.
+      integer :: first = 0, last = 0   ! its place in the stream
+      character(len=256) :: look = ''
+      character(len=48) :: start = '', tip = ''
+      logical :: is_single = .true.
+   end type svg_path_t
 
 contains
 
@@ -25,17 +35,20 @@ contains
                                  pa_left, pa_bottom, pa_width, pa_height, &
                                  x_min, x_max, y_min, y_max, &
                                  r, g, b, line_width, dash_pattern, &
-                                 svg_content)
+                                 path, svg_content)
       real(wp), intent(in) :: x1, y1, x2, y2
       real(wp), intent(in) :: pa_left, pa_bottom, pa_width, pa_height
       real(wp), intent(in) :: x_min, x_max, y_min, y_max
       real(wp), intent(in) :: r, g, b, line_width
       character(len=*), intent(in) :: dash_pattern
+      type(svg_path_t), intent(inout) :: path
       character(len=:), allocatable, intent(inout) :: svg_content
       real(wp) :: sx1, sy1, sx2, sy2
       real(wp) :: x_range, y_range
-      character(len=1024) :: line_elem
-      character(len=128) :: stroke_dasharray
+      character(len=256) :: look
+      character(len=256) :: line_elem
+      character(len=48) :: from, to
+      logical :: goes_on
 
       if (ieee_is_nan(x1) .or. ieee_is_nan(y1) .or. &
           ieee_is_nan(x2) .or. ieee_is_nan(y2)) return
@@ -50,18 +63,33 @@ contains
       sx2 = pa_left + (x2 - x_min)/x_range*pa_width
       sy2 = pa_bottom + pa_height - (y2 - y_min)/y_range*pa_height
 
-      stroke_dasharray = ''
-      if (len_trim(dash_pattern) > 0) then
-         stroke_dasharray = ' stroke-dasharray="'//trim(dash_pattern)//'"'
-      end if
+      write (from, '(F0.3,A,F0.3)') sx1, ',', sy1
+      write (to, '(F0.3,A,F0.3)') sx2, ',', sy2
+      write (look, '(A,F0.1,A,F0.1,A,F0.1,A,F0.3,A)') &
+         ' stroke="rgb(', r*255.0_wp, ',', g*255.0_wp, ',', b*255.0_wp, &
+         ')" stroke-width="', line_width, '"'
+      if (len_trim(dash_pattern) > 0) &
+         look = trim(look)//' stroke-dasharray="'//trim(dash_pattern)//'"'
 
-      write (line_elem, '(A,F0.3,A,F0.3,A,F0.3,A,F0.3,A,F0.1,A,F0.1,A,F0.1,A, &
-&           F0.3,A)') &
-           '<line x1="', sx1, '" y1="', sy1, '" x2="', sx2, '" y2="', sy2, &
-           '" stroke="rgb(', r*255.0_wp, ',', g*255.0_wp, ',', b*255.0_wp, &
-           ')" stroke-width="', line_width, &
-           '"'//trim(stroke_dasharray)//'/>'
-      call svg_add_to_stream(svg_content, trim(line_elem))
+      goes_on = path%last > 0 .and. path%last == len(svg_content) .and. &
+         path%look == look .and. path%tip == from
+      if (.not. goes_on) then
+         path = svg_path_t(len(svg_content) + 1, 0, look, from, to)
+         write (line_elem, '(A,F0.3,A,F0.3,A,F0.3,A,F0.3,A)') &
+            '<line x1="', sx1, '" y1="', sy1, '" x2="', sx2, '" y2="', sy2, '"'
+         call svg_add_to_stream(svg_content, trim(line_elem)//trim(look)//'/>')
+      else if (path%is_single) then
+         path%is_single = .false.
+         svg_content = svg_content(1:path%first - 1)
+         call svg_add_to_stream(svg_content, '<polyline fill="none"'//trim(look)// &
+            ' stroke-linejoin="round" points="'//trim(path%start)//' '// &
+            trim(from)//' '//trim(to)//'"/>')
+      else
+         svg_content = svg_content(1:len(svg_content) - 4)
+         call svg_add_to_stream(svg_content, ' '//trim(to)//'"/>')
+      end if
+      path%tip = to
+      path%last = len(svg_content)
    end subroutine svg_draw_line_impl
 
    subroutine svg_draw_arrow_impl(x, y, dx, dy, size, style, &
@@ -262,6 +290,34 @@ contains
          end do
       end do
    end subroutine svg_fill_heatmap_impl
+
+   subroutine svg_page_text(content_stream, width, height, area, view, text)
+      !! The drawing as an `<svg>` element to be put into a web page. It takes
+      !! the text colour of the page for frame, ticks and labels and has no
+      !! background, so it fits a light and a dark page. The attributes
+      !! `data-area` (left, top, width, height) and `data-view` (x_min, x_max,
+      !! y_min, y_max) let a script find the data below the pointer.
+      character(len=:), allocatable, intent(in) :: content_stream
+      integer, intent(in) :: width, height
+      real(wp), intent(in) :: area(4), view(4)
+      character(len=:), allocatable, intent(out) :: text
+      character(len=*), parameter :: BLACK = 'stroke="black"', OWN = 'stroke="currentColor"'
+      character(len=256) :: head
+      integer :: from, at
+
+      write (head, '(A,I0,A,I0,A,3(F0.3,1X),F0.3,A,3(ES0.9E3,1X),ES0.9E3,A)') &
+         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ', width, ' ', &
+         height, '" fill="currentColor" data-area="', area, '" data-view="', view, '">'
+      text = trim(head)//new_line('a')
+      from = 1
+      do
+         at = index(content_stream(from:), BLACK)
+         if (at == 0) exit
+         text = text//content_stream(from:from + at - 2)//OWN
+         from = from + at - 1 + len(BLACK)
+      end do
+      text = text//content_stream(from:)//'</svg>'
+   end subroutine svg_page_text
 
    subroutine svg_write_file_impl(filename, content_stream, width, height, ios)
       use fortplot_system_viewer, only: launch_system_viewer, &

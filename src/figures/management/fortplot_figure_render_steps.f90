@@ -49,6 +49,7 @@ contains
     subroutine render_background_and_grid(state, ascii_bk)
         type(figure_state_t), intent(inout) :: state
         logical, intent(in) :: ascii_bk
+        real(wp), allocatable :: own_xticks(:), own_yticks(:)
 
         ! Propagate stored 3D view angles so render-time projection (axes,
         ! surfaces) matches the figure's current view.
@@ -65,6 +66,8 @@ contains
                                      sticky_y_max=state%sticky_y_max)
         call render_figure_background(state%backend)
         if (state%grid_enabled .and. .not. state%polar_projection .and. .not. ascii_bk) then
+            if (state%custom_xticks_set) own_xticks = state%custom_xtick_positions
+            if (state%custom_yticks_set) own_yticks = state%custom_ytick_positions
             call render_grid_lines(state%backend, state%grid_enabled, &
                                    state%grid_which, state%grid_axis, &
                                    state%grid_alpha, state%width, state%height, &
@@ -79,7 +82,8 @@ contains
                                    sticky_x_min=state%sticky_x_min, &
                                    sticky_x_max=state%sticky_x_max, &
                                    sticky_y_min=state%sticky_y_min, &
-                                   sticky_y_max=state%sticky_y_max)
+                                   sticky_y_max=state%sticky_y_max, &
+                                   own_xticks=own_xticks, own_yticks=own_yticks)
         end if
         if (state%polar_projection) then
             call render_polar_axes(state%backend, state%x_min_transformed, &

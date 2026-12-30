@@ -2,6 +2,7 @@ submodule(fortplot_figure_core) fortplot_figure_core_datetime
 
    use fortplot_figure_management, only: figure_savefig_with_status, &
                                            figure_show
+   use fortplot_figure_core_io, only: svg_text_figure
     implicit none
 
 contains
@@ -60,6 +61,21 @@ contains
                 annotation_count=self%annotation_count)
         end if
     end subroutine savefig_with_status
+
+    module subroutine svg_text(self, text)
+        class(figure_t), intent(inout) :: self
+        character(len=:), allocatable, intent(out) :: text
+
+        if (allocated(self%subplots_array) .and. &
+            self%subplot_rows > 0 .and. self%subplot_cols > 0) then
+            call svg_text_figure(self%state, self%plots, self%plot_count, text, &
+                self%annotations, self%annotation_count, self%subplots_array, &
+                self%subplot_rows, self%subplot_cols)
+        else
+            call svg_text_figure(self%state, self%plots, self%plot_count, text, &
+                self%annotations, self%annotation_count)
+        end if
+    end subroutine svg_text
 
     module subroutine show(self, blocking)
         class(figure_t), intent(inout) :: self
