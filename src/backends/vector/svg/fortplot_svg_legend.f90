@@ -3,6 +3,7 @@ module fortplot_svg_legend
 
    use, intrinsic :: iso_fortran_env, only: wp => real64
    use fortplot_legend, only: legend_entry_t
+   use fortplot_svg_axes, only: xml_escape
    implicit none
 
    private
@@ -26,7 +27,7 @@ contains
       write (elem, '(A,F0.3,A,F0.3,A,F0.3,A,F0.3,A)') &
          '<rect x="', x, '" y="', y, '" width="', width, &
          '" height="', height, '" fill="white" stroke="black"/>'
-      svg_content = svg_content//elem//new_line('a')
+      svg_content = svg_content//trim(elem)//new_line('a')
 
       do i = 1, n
          ly = y + real(i - 1, wp)*entry_h + entry_h*0.5_wp
@@ -37,14 +38,14 @@ contains
              entries(i)%color(1)*255.0_wp, ',', &
              entries(i)%color(2)*255.0_wp, ',', &
              entries(i)%color(3)*255.0_wp, ')" stroke-width="2"/>'
-         svg_content = svg_content//elem//new_line('a')
+         svg_content = svg_content//trim(elem)//new_line('a')
 
          if (allocated(entries(i)%label)) then
             write (elem, '(A,F0.3,A,F0.3,A,A,A)') &
                '<text x="', lx + 25.0_wp, '" y="', ly + 4.0_wp, &
                '" font-family="sans-serif" font-size="10">', &
-               trim(entries(i)%label), '</text>'
-            svg_content = svg_content//elem//new_line('a')
+               xml_escape(trim(entries(i)%label)), '</text>'
+            svg_content = svg_content//trim(elem)//new_line('a')
          end if
       end do
    end subroutine svg_render_legend_impl

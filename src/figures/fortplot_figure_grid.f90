@@ -1,9 +1,9 @@
 module fortplot_figure_grid
     !! Figure grid functionality module
-    !! 
+    !!
     !! Single Responsibility: Handle grid configuration and rendering
     !! Extracted from fortplot_figure_core to improve modularity
-    
+
     use, intrinsic :: iso_fortran_env, only: wp => real64
     use fortplot_constants, only: FALLBACK_GRID_GRAY
     use fortplot_context
@@ -13,12 +13,12 @@ module fortplot_figure_grid
     use fortplot_colors, only: parse_color
     use fortplot_scales, only: apply_scale_transform
     implicit none
-    
+
     private
     public :: configure_grid, render_grid_lines
-    
+
 contains
-    
+
     subroutine configure_grid(grid_enabled, grid_which, grid_axis, grid_alpha, &
                              grid_linestyle, enabled, which, axis, alpha, linestyle)
         !! Configure grid settings
@@ -30,24 +30,24 @@ contains
         logical, intent(in), optional :: enabled
         character(len=*), intent(in), optional :: which, axis, linestyle
         real(wp), intent(in), optional :: alpha
-        
+
         ! Handle boolean toggle syntax
         if (present(enabled)) then
             grid_enabled = enabled
         end if
-        
+
         ! Handle string-based which parameter
         if (present(which)) then
             grid_which = which
             grid_enabled = .true.  ! Implicitly enable grid
         end if
-        
+
         ! Handle axis parameter with flexible input
         if (present(axis)) then
             select case(trim(axis))
             case('x')
                 grid_axis = 'x'
-            case('y') 
+            case('y')
                 grid_axis = 'y'
             case('both', 'b')
                 grid_axis = 'b'
@@ -56,20 +56,20 @@ contains
             end select
             grid_enabled = .true.  ! Implicitly enable grid
         end if
-        
+
         ! Handle alpha parameter
         if (present(alpha)) then
             grid_alpha = max(0.0_wp, min(1.0_wp, alpha))
             grid_enabled = .true.  ! Implicitly enable grid
         end if
-        
+
         ! Handle linestyle parameter
         if (present(linestyle)) then
             grid_linestyle = linestyle
             grid_enabled = .true.  ! Implicitly enable grid
         end if
     end subroutine configure_grid
-    
+
     subroutine render_grid_lines(backend, grid_enabled, grid_which, grid_axis, &
                                 grid_alpha, width, height, margin_left, margin_right, &
                                 margin_bottom, margin_top, xscale, yscale, &
@@ -77,8 +77,10 @@ contains
                                 x_min_transformed, x_max_transformed, &
                                 y_min_transformed, y_max_transformed, grid_linestyle, &
                                 grid_color_hex, &
-                                sticky_x_min, sticky_x_max, sticky_y_min, sticky_y_max)
-        !! Render grid lines on the figure
+                                sticky_x_min, sticky_x_max, sticky_y_min, sticky_y_max, &
+                                own_xticks, own_yticks)
+        !! Render grid lines on the figure, at the ticks that the user has set
+        !! if there are any
         class(plot_context), intent(inout) :: backend
         logical, intent(in) :: grid_enabled
         character(len=10), intent(in) :: grid_which
@@ -95,6 +97,7 @@ contains
         character(len=*), intent(in), optional :: grid_color_hex
         logical, intent(in), optional :: sticky_x_min, sticky_x_max
         logical, intent(in), optional :: sticky_y_min, sticky_y_max
+        real(wp), intent(in), optional :: own_xticks(:), own_yticks(:)
 
         real(wp) :: major_ticks(50)
         real(wp) :: tick_val, x1, y1, x2, y2, alpha_val
@@ -103,7 +106,7 @@ contains
         character(len=:), allocatable :: style
         real(wp) :: xmin_t, xmax_t, ymin_t, ymax_t
         real(wp) :: vx_min, vx_max, vy_min, vy_max
-        
+
         if (.not. grid_enabled) return
 
         ! ASCII backend renders text plots where grid lines turn into noisy
@@ -113,7 +116,7 @@ contains
             return
         class default
         end select
-        
+
         ! Set grid color from config or fallback to gray
         grid_color = [FALLBACK_GRID_GRAY, FALLBACK_GRID_GRAY, FALLBACK_GRID_GRAY]
         if (present(grid_color_hex)) then
@@ -145,7 +148,10 @@ contains
         ! Draw X-axis grid lines (vertical lines)
         if (grid_axis == 'x' .or. grid_axis == 'b') then
             ! Get major ticks for x-axis over the rendered view
-            if (trim(xscale) == 'linear') then
+            if (present(own_xticks)) then
+                num_ticks = min(size(own_xticks), size(major_ticks))
+                major_ticks(:num_ticks) = own_xticks(:num_ticks)
+            else if (trim(xscale) == 'linear') then
                 call compute_scale_ticks(xscale, vx_min, vx_max, &
                                        symlog_threshold, major_ticks, num_ticks, &
                                        step_min=x_min, step_max=x_max, &
@@ -162,7 +168,7 @@ contains
                     if (tick_val >= vx_min .and. tick_val <= vx_max) then
                         ! Transform tick value to backend data coordinates
                         tick_val = apply_scale_transform(tick_val, xscale, symlog_threshold)
-                        
+
                         ! In backend data coordinates, a vertical grid line is x = tick_val
                         x1 = tick_val
                         y1 = ymin_t
@@ -175,11 +181,14 @@ contains
                 end do
             end if
         end if
-        
+
         ! Draw Y-axis grid lines (horizontal lines)
         if (grid_axis == 'y' .or. grid_axis == 'b') then
             ! Get major ticks for y-axis over the rendered view
-            if (trim(yscale) == 'linear') then
+            if (present(own_yticks)) then
+                num_ticks = min(size(own_yticks), size(major_ticks))
+                major_ticks(:num_ticks) = own_yticks(:num_ticks)
+            else if (trim(yscale) == 'linear') then
                 call compute_scale_ticks(yscale, vy_min, vy_max, &
                                        symlog_threshold, major_ticks, num_ticks, &
                                        step_min=y_min, step_max=y_max, &
@@ -209,7 +218,7 @@ contains
                 end do
             end if
         end if
-        
+
         ! Restore default solid line style to avoid leaking style changes
         call backend%set_line_style('-')
 

@@ -4,6 +4,8 @@ module fortplot_figure_tick_budget
     use fortplot_context, only: plot_context
     use fortplot_raster, only: raster_context
     use fortplot_pdf, only: pdf_context
+    use fortplot_svg, only: svg_context
+    use fortplot_svg_axes, only: SVG_PT_PER_PX
     use fortplot_tick_budget, only: axis_tick_budget, raster_tick_budget
     implicit none
     private
@@ -27,6 +29,10 @@ contains
             extent = backend%plot_area%height
             if (horizontal) extent = backend%plot_area%width
             n = axis_tick_budget(real(extent, wp), horizontal)
+        class is (svg_context)
+            extent = backend%plot_area%height
+            if (horizontal) extent = backend%plot_area%width
+            n = axis_tick_budget(extent*SVG_PT_PER_PX, horizontal)
         end select
     end function backend_tick_budget
 

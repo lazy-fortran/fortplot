@@ -103,6 +103,7 @@ module fortplot_figure_core
         procedure :: savefig
         procedure :: save => savefig
         procedure :: savefig_with_status
+        procedure :: svg_text
         procedure :: set_xlabel
         procedure :: set_ylabel
         procedure :: set_title
@@ -369,6 +370,13 @@ module fortplot_figure_core
             integer, intent(out) :: status
             logical, intent(in), optional :: blocking
         end subroutine savefig_with_status
+
+        module subroutine svg_text(self, text)
+            !! The figure as an `<svg>` element for a web page: without a
+            !! background, in the text colour of the page.
+            class(figure_t), intent(inout) :: self
+            character(len=:), allocatable, intent(out) :: text
+        end subroutine svg_text
 
         module subroutine show(self, blocking)
             class(figure_t), intent(inout) :: self

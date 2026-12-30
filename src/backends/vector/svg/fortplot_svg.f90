@@ -13,11 +13,13 @@ module fortplot_svg
     use fortplot_markers, only: marker_size_scale
     use fortplot_svg_legend, only: svg_render_legend_impl, svg_calc_legend_dims_impl, &
                                     svg_set_legend_border_impl, svg_calc_legend_pos_impl
-    use fortplot_svg_axes, only: svg_render_ylabel_impl, svg_draw_axes_labels_impl
+    use fortplot_svg_axes, only: svg_render_ylabel_impl, svg_draw_axes_labels_impl, &
+                                 xml_escape
     use fortplot_svg_draw, only: svg_draw_line_impl, svg_draw_arrow_impl, &
                                   svg_draw_arrowhead_impl, &
                                   svg_fill_quad_impl, svg_fill_heatmap_impl, &
-                                  svg_write_file_impl, svg_add_to_stream
+                                  svg_write_file_impl, svg_add_to_stream, &
+                                  svg_path_t, svg_page_text
     implicit none
 
     private
@@ -25,6 +27,7 @@ module fortplot_svg
 
     type, extends(plot_context) :: svg_context
         character(len=:), allocatable :: content_stream
+        type(svg_path_t), private :: path
         type(plot_margins_t) :: margins
         type(plot_area_t) :: plot_area
         real(wp) :: current_r = 0.0_wp, current_g = 0.0_wp, current_b = 0.0_wp
@@ -43,6 +46,7 @@ module fortplot_svg
         procedure :: color => set_svg_color
         procedure :: text => draw_svg_text
         procedure :: save => write_svg_file
+        procedure :: page_text => svg_text_for_page
         procedure :: set_line_width => set_svg_line_width
         procedure :: set_line_style => set_svg_line_style
         procedure :: draw_marker => draw_svg_marker
@@ -122,7 +126,7 @@ contains
             this%x_min, this%x_max, this%y_min, this%y_max, &
             this%current_r, this%current_g, this%current_b, &
             this%current_line_width, trim(dash_pattern), &
-            this%content_stream)
+            this%path, this%content_stream)
     end subroutine draw_svg_line
 
     function svg_dash_pattern(style, line_width) result(dash)
@@ -181,14 +185,13 @@ contains
         real(wp), intent(in) :: x, y
         character(len=*), intent(in) :: text
         real(wp) :: sx, sy
-        character(len=1024) :: text_elem
+        character(len=128) :: text_start
 
         call this%normalize_to_svg(x, y, sx, sy)
-        write (text_elem, '(A,F0.3,A,F0.3,A,A,A)') &
+        write (text_start, '(A,F0.3,A,F0.3,A)') &
             '<text x="', sx, '" y="', sy, &
-            '" font-family="sans-serif" font-size="12">', &
-            trim(text), '</text>'
-        call this%add_to_stream(trim(text_elem))
+            '" font-family="sans-serif" font-size="12">'
+        call this%add_to_stream(trim(text_start)//xml_escape(trim(text))//'</text>')
     end subroutine draw_svg_text
 
     subroutine draw_svg_marker(this, x, y, style, size)
@@ -313,6 +316,18 @@ contains
         call svg_write_file_impl(filename, this%content_stream, &
             this%width, this%height, ios)
     end subroutine write_svg_file
+
+    subroutine svg_text_for_page(this, text)
+        !! See `svg_page_text`.
+        class(svg_context), intent(in) :: this
+        character(len=:), allocatable, intent(out) :: text
+
+        associate (area => this%plot_area)
+            call svg_page_text(this%content_stream, this%width, this%height, &
+                real([area%left, area%bottom, area%width, area%height], wp), &
+                [this%x_min, this%x_max, this%y_min, this%y_max], text)
+        end associate
+    end subroutine svg_text_for_page
 
     function svg_get_ascii_output(this) result(output)
         class(svg_context), intent(in) :: this

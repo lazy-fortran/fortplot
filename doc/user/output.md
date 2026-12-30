@@ -16,6 +16,11 @@ an external library or a display.
 stopping on failure. The [DPI example](examples/dpi_demo.html) sets the
 resolution of raster output.
 
+`fig%svg_text(text)` returns a figure as an `<svg>` element to be put into a web
+page. It has no background and takes the text colour of the page, so it fits a
+light and a dark one. `data-area` (left, top, width, height) and `data-view`
+(x from and to, y from and to) let a script find the data below the pointer.
+
 ## Text output
 
 The text backend draws axes, ticks and labels as plain characters. Unicode

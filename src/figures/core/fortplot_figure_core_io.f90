@@ -26,7 +26,7 @@ module fortplot_figure_core_io
     implicit none
 
     private
-    public :: savefig_figure, savefig_with_status_figure, show_figure, &
+    public :: savefig_figure, savefig_with_status_figure, svg_text_figure, show_figure, &
               render_figure_impl
 
 contains
@@ -157,6 +157,30 @@ contains
         ! Save the figure with status checking
         call save_backend_with_status(state%backend, filename, status)
     end subroutine savefig_with_status_figure
+
+    subroutine svg_text_figure(state, plots, plot_count, text, annotations, &
+                               annotation_count, subplots_array, subplot_rows, &
+                               subplot_cols)
+        !! The figure as an `<svg>` element for a web page, without a file.
+        use fortplot_annotations, only: text_annotation_t
+        type(figure_state_t), intent(inout) :: state
+        type(plot_data_t), intent(inout) :: plots(:)
+        integer, intent(in) :: plot_count
+        character(len=:), allocatable, intent(out) :: text
+        type(text_annotation_t), intent(in), optional :: annotations(:)
+        integer, intent(in), optional :: annotation_count
+        type(subplot_data_t), intent(in), optional :: subplots_array(:, :)
+        integer, intent(in), optional :: subplot_rows, subplot_cols
+
+        call setup_figure_backend(state, 'svg')
+        call render_figure_impl(state, plots, plot_count, annotations, &
+                                annotation_count, subplots_array, subplot_rows, &
+                                subplot_cols)
+        select type (backend => state%backend)
+        type is (svg_context)
+            call backend%page_text(text)
+        end select
+    end subroutine svg_text_figure
 
     subroutine show_figure(state, plots, plot_count, blocking, annotations, &
                            annotation_count, &

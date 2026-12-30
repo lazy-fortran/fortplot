@@ -7,7 +7,10 @@ module fortplot_svg_axes
    implicit none
 
    private
-   public :: svg_render_ylabel_impl, svg_draw_axes_labels_impl
+   public :: svg_render_ylabel_impl, svg_draw_axes_labels_impl, xml_escape
+
+   !! SVG user units are pixels at 100 DPI; the tick budget expects points.
+   real(wp), parameter, public :: SVG_PT_PER_PX = 0.72_wp
 
 contains
 
@@ -25,7 +28,7 @@ contains
          '<text x="', x, '" y="', y, &
          '" font-family="sans-serif" font-size="12" '// &
          'text-anchor="middle" transform="rotate(-90 ', x, ' ', y, ')">', &
-         trim(ylabel), '</text>'
+         xml_escape(trim(ylabel)), '</text>'
       svg_elem = trim(local_elem)
    end subroutine svg_render_ylabel_impl
 
@@ -66,7 +69,7 @@ contains
       write (elem, '(A,F0.3,A,F0.3,A,F0.3,A,F0.3,A)') &
          '<rect x="', pa_left, '" y="', pa_top, '" width="', pa_right - pa_left, &
          '" height="', pa_bottom - pa_top, '" fill="none" stroke="black"/>'
-      svg_content = svg_content//elem//new_line('a')
+      svg_content = svg_content//trim(elem)//new_line('a')
 
       call svg_draw_ticks(svg_content, pa_left, pa_right, pa_bottom, pa_top, &
          xscale, yscale, symlog_threshold, x_min, x_max, y_min, y_max, &
@@ -82,8 +85,8 @@ contains
                '<text x="', mid_x, '" y="', pa_top - 10.0_wp, &
                '" font-family="sans-serif" font-size="14" '// &
                'font-weight="bold" text-anchor="middle">', &
-               trim(title), '</text>'
-            svg_content = svg_content//elem//new_line('a')
+               xml_escape(trim(title)), '</text>'
+            svg_content = svg_content//trim(elem)//new_line('a')
          end if
       end if
 
@@ -92,8 +95,8 @@ contains
             write (elem, '(A,F0.3,A,F0.3,A,A,A)') &
                '<text x="', mid_x, '" y="', pa_bottom + 35.0_wp, &
                '" font-family="sans-serif" font-size="12" text-anchor="middle">', &
-               trim(xlabel), '</text>'
-            svg_content = svg_content//elem//new_line('a')
+               xml_escape(trim(xlabel)), '</text>'
+            svg_content = svg_content//trim(elem)//new_line('a')
          end if
       end if
 
@@ -103,8 +106,9 @@ contains
                '<text x="', pa_left - 45.0_wp, '" y="', mid_y, &
                '" font-family="sans-serif" font-size="12" '// &
                'text-anchor="middle" transform="rotate(-90 ', &
-               pa_left - 45.0_wp, ' ', mid_y, ')">', trim(ylabel), '</text>'
-            svg_content = svg_content//elem//new_line('a')
+               pa_left - 45.0_wp, ' ', mid_y, ')">', &
+               xml_escape(trim(ylabel)), '</text>'
+            svg_content = svg_content//trim(elem)//new_line('a')
          end if
       end if
    end subroutine svg_draw_axes_labels_impl
@@ -126,8 +130,6 @@ contains
       real(wp), intent(in), optional :: custom_xticks(:), custom_yticks(:)
       character(len=*), intent(in), optional :: custom_xtick_labels(:)
       character(len=*), intent(in), optional :: custom_ytick_labels(:)
-      ! SVG user units are pixels at 100 DPI; the tick budget expects points.
-      real(wp), parameter :: PT_PER_PX = 0.72_wp
       real(wp), allocatable :: xpos(:), ypos(:)
       character(len=50), allocatable :: xlab(:), ylab(:)
       character(len=1024) :: elem
@@ -137,18 +139,18 @@ contains
       call initialize_tick_arrays(pa_right - pa_left, pa_bottom - pa_top, nx, ny, &
          xpos, ypos, xlab, ylab)
       call generate_x_axis_ticks(x_min, x_max, nx, 0.0_wp, &
-         (pa_right - pa_left)*PT_PER_PX, xpos, xlab, xscale, &
+         (pa_right - pa_left)*SVG_PT_PER_PX, xpos, xlab, xscale, &
          date_format=x_date_format, symlog_threshold=symlog_threshold, &
          custom_xticks=custom_xticks, custom_xtick_labels=custom_xtick_labels, &
          view_min=view_x_min, view_max=view_x_max)
       call generate_y_axis_ticks(y_min, y_max, ny, 0.0_wp, &
-         (pa_bottom - pa_top)*PT_PER_PX, ypos, ylab, yscale, &
+         (pa_bottom - pa_top)*SVG_PT_PER_PX, ypos, ylab, yscale, &
          date_format=y_date_format, symlog_threshold=symlog_threshold, &
          custom_yticks=custom_yticks, custom_ytick_labels=custom_ytick_labels, &
          view_min=view_y_min, view_max=view_y_max)
 
       do i = 1, nx
-         tick_x = pa_left + xpos(i)/PT_PER_PX
+         tick_x = pa_left + xpos(i)/SVG_PT_PER_PX
          write (elem, '(A,F0.3,A,F0.3,A,F0.3,A,F0.3,A)') &
             '<line x1="', tick_x, '" y1="', pa_bottom, &
             '" x2="', tick_x, '" y2="', pa_bottom + 5.0_wp, '" stroke="black"/>'
@@ -161,7 +163,7 @@ contains
       end do
 
       do i = 1, ny
-         tick_y = pa_bottom - ypos(i)/PT_PER_PX
+         tick_y = pa_bottom - ypos(i)/SVG_PT_PER_PX
          write (elem, '(A,F0.3,A,F0.3,A,F0.3,A,F0.3,A)') &
             '<line x1="', pa_left - 5.0_wp, '" y1="', tick_y, &
             '" x2="', pa_left, '" y2="', tick_y, '" stroke="black"/>'
